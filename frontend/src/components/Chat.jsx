@@ -132,15 +132,112 @@ export default function Chat({ active = true }) {
     if (active) bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, active]);
 
+  // The server is the source of truth: it stores the question first and the answer once
+  // Claude is done, even when this request is cut off (iOS suspends a backgrounded PWA,
+  // or the connection drops during a long answer).
+  const fetchHistory = async (d) => {
+    const res = await fetch(`${API}/api/chat/history?date=${d}`);
+    if (!res.ok) throw new Error(`history ${res.status}`);
+    return res.json();
+  };
+
+  // The question still waiting for an answer: {id, date, text, before, startedAt}
+  const pendingRef = useRef(null);
+  const pollingRef = useRef(false);
+  const dateRef = useRef(date);
+  dateRef.current = date;
+
+  const finish = (id, update) => {
+    const p = pendingRef.current;
+    if (p?.id !== id) return; // already handled (late response / poll)
+    pendingRef.current = null;
+    if (p.date === dateRef.current) {
+      setMessages((prev) => {
+        const updated = update(prev);
+        setCache(`chat_history_${p.date}`, updated);
+        return updated;
+      });
+    } else {
+      // Looking at another day meanwhile: its cache gets refreshed when you go back
+      fetchHistory(p.date).then((h) => setCache(`chat_history_${p.date}`, h)).catch(() => {});
+    }
+    setSending(false);
+    sendingRef.current = false;
+  };
+
+  // Has the answer to the pending question landed on the server? Then show it.
+  const checkServer = async () => {
+    const p = pendingRef.current;
+    if (!p) return "done";
+    let history;
+    try {
+      history = await fetchHistory(p.date);
+    } catch {
+      return "unknown";
+    }
+    const same = history.map((m) => m.role === "user" && m.content === p.text);
+    // Only a copy beyond the ones already there before sending is this question
+    if (same.filter(Boolean).length <= p.before) return "missing";
+    const lastUser = same.lastIndexOf(true);
+    if (history.slice(lastUser + 1).some((m) => m.role === "assistant")) {
+      finish(p.id, () => history);
+      return "done";
+    }
+    return "waiting";
+  };
+
+  // After a failed request: keep "Thinking…" and poll until the answer is stored
+  const waitForReply = async () => {
+    if (pollingRef.current) return;
+    pollingRef.current = true;
+    try {
+      while (pendingRef.current) {
+        const { id, startedAt } = pendingRef.current;
+        const state = await checkServer();
+        if (state === "done") return;
+        const waited = Date.now() - startedAt;
+        // Question never reached the server, or no answer after 5 minutes: give up
+        if ((state === "missing" && waited > 60_000) || waited > 5 * 60_000) {
+          finish(id, (prev) => [
+            ...prev,
+            { role: "assistant", content: "Something went wrong. Please try again.", id: Date.now() + 1 },
+          ]);
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 4000));
+      }
+    } finally {
+      pollingRef.current = false;
+    }
+  };
+
+  // Back in the app or on the chat tab: the request may hang without ever failing,
+  // so start watching the server as well (whichever answers first wins).
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      if (pendingRef.current) waitForReply();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  });
+
+  useEffect(() => {
+    if (active && pendingRef.current) waitForReply();
+  }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const send = async () => {
     const text = input.trim();
     if (!text || sending || sendingRef.current) return;
     sendingRef.current = true;
+    const id = Date.now();
+    const before = messages.filter((m) => m.role === "user" && m.content === text).length;
+    pendingRef.current = { id, date, text, before, startedAt: id };
 
     setInput("");
     setSending(true);
     setMessages((prev) => {
-      const updated = [...prev, { role: "user", content: text, id: Date.now() }];
+      const updated = [...prev, { role: "user", content: text, id }];
       setCache(`chat_history_${date}`, updated);
       return updated;
     });
@@ -151,32 +248,14 @@ export default function Chat({ active = true }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: text, date }),
       });
+      if (!res.ok) throw new Error(`chat ${res.status}`);
       const data = await res.json();
-      setMessages((prev) => {
-        const updated = [
-          ...prev,
-          {
-            role: "assistant",
-            content: data.message,
-            nutritionLogged: data.nutrition_logged,
-            id: Date.now() + 1,
-          },
-        ];
-        setCache(`chat_history_${date}`, updated);
-        return updated;
-      });
-    } catch {
-      setMessages((prev) => [
+      finish(id, (prev) => [
         ...prev,
-        {
-          role: "assistant",
-          content: "Something went wrong. Please try again.",
-          id: Date.now() + 1,
-        },
+        { role: "assistant", content: data.message, nutritionLogged: data.nutrition_logged, id: id + 1 },
       ]);
-    } finally {
-      setSending(false);
-      sendingRef.current = false;
+    } catch {
+      waitForReply();
     }
   };
 
