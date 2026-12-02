@@ -33,6 +33,7 @@ import WhoopDay from "./WhoopDay";
 import WeightHistory from "./WeightHistory";
 import CaloriesHistory from "./CaloriesHistory";
 import CreatineBar from "./CreatineBar";
+import CreatineHistory from "./CreatineHistory";
 import Settings from "./Settings";
 import TrainingAdvice from "./TrainingAdvice";
 
@@ -183,6 +184,7 @@ export default function Dashboard({ onNavigate }) {
   const [historyTab, setHistoryTab] = useState(null);
   const [showWeightHistory, setShowWeightHistory] = useState(false);
   const [showCaloriesHistory, setShowCaloriesHistory] = useState(false);
+  const [showCreatine, setShowCreatine] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [addingWeight, setAddingWeight] = useState(false);
   const [weightInput, setWeightInput] = useState("");
@@ -311,6 +313,7 @@ export default function Dashboard({ onNavigate }) {
   if (historyTab) return <WhoopDay initialDate={date} initialTab={historyTab} onBack={() => setHistoryTab(null)} onLongTerm={setLongTermTab} />;
   if (showWeightHistory) return <WeightHistory onBack={() => setShowWeightHistory(false)} />;
   if (showCaloriesHistory) return <CaloriesHistory onBack={() => setShowCaloriesHistory(false)} />;
+  if (showCreatine) return <CreatineHistory onBack={() => setShowCreatine(false)} />;
   if (showSettings) return (
     <Settings
       onBack={() => setShowSettings(false)}
@@ -423,7 +426,7 @@ export default function Dashboard({ onNavigate }) {
         </div>
       )}
 
-      <CreatineBar date={date} />
+      <CreatineBar date={date} onOpen={() => setShowCreatine(true)} />
 
       {/* Training advice only applies to today */}
       {date === todayISO && <TrainingAdvice />}

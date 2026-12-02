@@ -120,6 +120,23 @@ def get_creatine():
     return jsonify(_creatine_response(user.id, day))
 
 
+@nutrition_bp.route("/creatine/history", methods=["GET"])
+def get_creatine_history():
+    """Days taken in [start, end] (the Creatine page's calendar), plus streak and dose."""
+    from app.services import creatine
+    user = _ensure_user()
+    try:
+        end = date.fromisoformat(request.args.get("end") or local_today().isoformat())
+        start = date.fromisoformat(request.args.get("start") or (end - timedelta(days=27)).isoformat())
+    except ValueError:
+        return jsonify({"error": "start/end must be YYYY-MM-DD"}), 400
+    return jsonify({
+        "taken": sorted(d.isoformat() for d in creatine.taken_days(user.id, start, end)),
+        "streak": creatine.streak(user.id, local_today()),
+        "dose_g": creatine.dose_g(user.id),
+    })
+
+
 @nutrition_bp.route("/creatine", methods=["PUT"])
 def put_creatine():
     from app.services import creatine
