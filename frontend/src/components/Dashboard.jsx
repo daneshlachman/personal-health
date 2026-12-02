@@ -32,6 +32,7 @@ import WhoopHistory from "./WhoopHistory";
 import WhoopDay from "./WhoopDay";
 import WeightHistory from "./WeightHistory";
 import CaloriesHistory from "./CaloriesHistory";
+import CreatineBar from "./CreatineBar";
 import Settings from "./Settings";
 import TrainingAdvice from "./TrainingAdvice";
 
@@ -421,6 +422,8 @@ export default function Dashboard({ onNavigate }) {
           </button>
         </div>
       )}
+
+      <CreatineBar date={date} />
 
       {/* Training advice only applies to today */}
       {date === todayISO && <TrainingAdvice />}

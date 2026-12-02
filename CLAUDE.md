@@ -47,6 +47,14 @@ Deploy: push naar `master` → GitHub Actions (`deploy-backend.yml` / `deploy-fr
 | DELETE | `/api/nutrition/{id}` | — | `{deleted: id}` |
 | GET | `/api/nutrition/frequent?meal={meal}` | — | items van de laatste 21 dagen (+ `count`, `meal_count`), deze maaltijd eerst |
 
+#### Creatine
+| Method | Path | Body / Query | Response |
+|--------|------|--------------|----------|
+| GET | `/api/creatine?date={date}` | — | `{date, taken, dose_g, last7: [{date, taken}], streak}` |
+| PUT | `/api/creatine` | `{date, taken}` | zelfde als GET |
+
+Afvinken op het Dashboard (`CreatineBar`). Voeding gelogd via chat of "Log with AI" met "creatin…" in de omschrijving vinkt de dag ook af (`services/creatine.py`). Dosis in Settings (`user_profiles.creatine_dose_g`, standaard 5 g). Chat-context toont per dag "creatine taken".
+
 #### Workouts
 | Method | Path | Body / Query | Response |
 |--------|------|--------------|----------|

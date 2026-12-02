@@ -8,6 +8,7 @@ from app import db
 from app.models import WhoopData, NutritionLog, WeightLog, Workout, ChatMessage
 from app.services.workout_utils import dedupe_workouts
 from app.services.energy import local_today
+from app.services.creatine import mentions_creatine, set_taken as set_creatine_taken, taken_days as creatine_days
 
 MODEL = "claude-sonnet-5-5"
 # Today's conversation, so follow-ups ("and Tuesday?") know what was said
@@ -120,6 +121,8 @@ def build_context(user_id: str, user_message: str = "", target_date: date = None
         m[1] += n.carbs_g or 0
         m[2] += n.fat_g or 0
 
+    creatine = creatine_days(user_id, start + timedelta(days=1), today)
+
     lines = []
     d = start + timedelta(days=1)
     while d <= today:
@@ -149,6 +152,8 @@ def build_context(user_id: str, user_message: str = "", target_date: date = None
             )
         if d in weights:
             cols.append(f"weight {weights[d]}kg")
+        if d in creatine:
+            cols.append("creatine taken")
         lines.append(" | ".join(cols))
         d += timedelta(days=1)
 
@@ -194,7 +199,7 @@ def build_context(user_id: str, user_message: str = "", target_date: date = None
 Today's energy: {calculate_tdee(user_id, today)}
 Today's logged food: {items or "nothing yet"}
 
-Per day, last {CONTEXT_DAYS} days (burned = the app's estimate incl. steps and workouts; balance only for fully logged days):
+Per day, last {CONTEXT_DAYS} days (burned = the app's estimate incl. steps and workouts; balance only for fully logged days; creatine holds ~1-2 kg water, relevant when it starts or stops):
 {nl.join(lines)}
 
 Weight:
@@ -351,6 +356,8 @@ A photo of the meal is attached. Identify every food on it and estimate each por
         )
         db.session.add(log)
         saved.append(log)
+        if mentions_creatine(log.description):
+            set_creatine_taken(user_id, target_date)
     if saved:
         db.session.commit()
     return saved
@@ -396,6 +403,8 @@ def extract_nutrition(user_id: str, assistant_reply: str, target_date: date = No
         )
         db.session.add(log)
         saved += 1
+        if mentions_creatine(log.description):
+            set_creatine_taken(user_id, log.date)
 
     if saved:
         db.session.commit()

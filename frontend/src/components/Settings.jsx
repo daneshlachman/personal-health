@@ -123,6 +123,60 @@ function NutritionGoals() {
   );
 }
 
+function CreatineDose() {
+  const [dose, setDose] = useState("");
+  const [saved, setSaved] = useState(null);
+  const [status, setStatus] = useState(null);
+
+  useEffect(() => {
+    cachedFetch(`${API}/api/profile`, "profile", (p) => {
+      setDose(String(p.creatine_dose_g ?? 5));
+      setSaved(p.creatine_dose_g ?? 5);
+    });
+  }, []);
+
+  const value = parseFloat(dose.replace(",", "."));
+  const save = async () => {
+    setStatus("saving");
+    try {
+      const res = await fetch(`${API}/api/profile`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ creatine_dose_g: value }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setStatus(data.error || "Save failed"); return; }
+      setCache("profile", data);
+      invalidateCachePrefix("creatine");
+      setSaved(data.creatine_dose_g);
+      setStatus("saved");
+    } catch {
+      setStatus("Save failed");
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+      <div>
+        <p className="text-sm font-semibold text-gray-900">Creatine dose</p>
+        <p className={`text-xs mt-0.5 ${status && status !== "saved" && status !== "saving" ? "text-red-500" : "text-gray-400"}`}>
+          {status === "saved" ? "Saved" : status && status !== "saving" ? status : "Per day, for the Dashboard check-off"}
+        </p>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        <input type="text" inputMode="decimal" autoComplete="off" value={dose}
+          onChange={(e) => { setDose(e.target.value.replace(/[^0-9.,]/g, "")); setStatus(null); }}
+          className="w-16 border border-gray-200 rounded-xl px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        <span className="text-xs text-gray-400">g</span>
+        <button onClick={save} disabled={!value || value === saved || status === "saving"}
+          className="bg-brand-500 text-white rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-40">
+          Save
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // Correct every burn number with what the weight trend says (Calories → reality check)
 function AdaptiveBurn() {
   const [on, setOn] = useState(null);
@@ -227,6 +281,8 @@ export default function Settings({ onBack, whoopConnected, syncing, onSync, onDi
       <Goals />
 
       <NutritionGoals />
+
+      <CreatineDose />
 
       <AdaptiveBurn />
 

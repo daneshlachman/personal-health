@@ -92,6 +92,18 @@ class NutritionDayStatus(db.Model):
     date = db.Column(db.Date, nullable=False)
     complete = db.Column(db.Boolean, nullable=False)
 
+class CreatineLog(db.Model):
+    """A day creatine was taken (Dashboard check-off, or food/chat logs that mention it)."""
+    __tablename__ = "creatine_logs"
+    __table_args__ = (db.UniqueConstraint("user_id", "date", name="uq_creatine_logs_user_date"),)
+
+    id = db.Column(db.String(36), primary_key=True, default=_uuid)
+    user_id = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=False)
+    date = db.Column(db.Date, nullable=False)
+    dose_g = db.Column(db.Float)
+    created_at = db.Column(db.DateTime(timezone=True), default=_now)
+
+
 class WhoopData(db.Model):
     __tablename__ = "whoop_data"
 
@@ -176,6 +188,7 @@ class UserProfile(db.Model):
     # Macro goals; carbs are what's left of calorie_goal. Null = defaults from body weight
     protein_goal_g = db.Column(db.Integer)
     fat_goal_g = db.Column(db.Integer)
+    creatine_dose_g = db.Column(db.Float)  # null = 5 g
     updated_at = db.Column(db.DateTime(timezone=True), default=_now, onupdate=_now)
 
     def to_dict(self):
@@ -191,6 +204,7 @@ class UserProfile(db.Model):
             "tdee_factor_updated": self.tdee_factor_updated.isoformat() if self.tdee_factor_updated else None,
             "protein_goal_g": self.protein_goal_g,
             "fat_goal_g": self.fat_goal_g,
+            "creatine_dose_g": self.creatine_dose_g or 5,
         }
 
 

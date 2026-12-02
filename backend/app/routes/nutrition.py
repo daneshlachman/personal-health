@@ -96,6 +96,44 @@ def log_ai():
     return jsonify({"entries": [e.to_dict() for e in entries], "count": len(entries)})
 
 
+def _creatine_response(user_id, day):
+    from app.services import creatine
+    week = creatine.taken_days(user_id, day - timedelta(days=6), day)
+    return {
+        "date": day.isoformat(),
+        "taken": day in week,
+        "dose_g": creatine.dose_g(user_id),
+        # Oldest first, ending on `day`
+        "last7": [{"date": (day - timedelta(days=i)).isoformat(), "taken": day - timedelta(days=i) in week}
+                  for i in range(6, -1, -1)],
+        "streak": creatine.streak(user_id, day),
+    }
+
+
+@nutrition_bp.route("/creatine", methods=["GET"])
+def get_creatine():
+    user = _ensure_user()
+    try:
+        day = date.fromisoformat(request.args.get("date") or local_today().isoformat())
+    except ValueError:
+        return jsonify({"error": "date must be YYYY-MM-DD"}), 400
+    return jsonify(_creatine_response(user.id, day))
+
+
+@nutrition_bp.route("/creatine", methods=["PUT"])
+def put_creatine():
+    from app.services import creatine
+    user = _ensure_user()
+    body = request.get_json(silent=True) or {}
+    try:
+        day = date.fromisoformat(body.get("date", ""))
+    except ValueError:
+        return jsonify({"error": "date (YYYY-MM-DD) is required"}), 400
+    creatine.set_taken(user.id, day, bool(body.get("taken", True)))
+    db.session.commit()
+    return jsonify(_creatine_response(user.id, day))
+
+
 @nutrition_bp.route("/nutrition/<log_id>", methods=["PUT"])
 def update_nutrition(log_id):
     user = _ensure_user()

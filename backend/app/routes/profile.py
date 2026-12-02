@@ -77,6 +77,14 @@ def update_profile():
             if not lo <= value <= hi:
                 return jsonify({"error": f"{field} must be between {lo} and {hi}"}), 400
             setattr(profile, field, value)
+    if "creatine_dose_g" in body:
+        try:
+            dose = float(body["creatine_dose_g"])
+        except (TypeError, ValueError):
+            return jsonify({"error": "creatine_dose_g must be a number"}), 400
+        if not 1 <= dose <= 25:
+            return jsonify({"error": "creatine_dose_g must be between 1 and 25"}), 400
+        profile.creatine_dose_g = dose
     if "goals" in body:
         goals = (body["goals"] or "").strip()
         if len(goals) > 2000:
