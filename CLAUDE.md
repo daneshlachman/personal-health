@@ -14,7 +14,7 @@ danesh-health/
 Deploy: push naar `master` → GitHub Actions (`deploy-backend.yml` / `deploy-frontend.yml`). Backend draait `flask db upgrade` bij container start, dus migraties gaan automatisch mee.
 
 ### Azure hosting & kosten
-- Backend: Container App `danesh-health-backend` (RG `Danesh-Health`, environment in RG `Tools-Danesh`), scale-to-zero (min 0 replicas) → ~€0,30/maand. Image op **GitHub Container Registry** (`ghcr.io/daneshlachman/health-dashboard-backend`), gepulld met een `read:packages` token (secret `ghcrio-daneshlachman`, gedeeld met westerdokzon).
+- Backend: Container App `danesh-health-backend` (RG `Danesh-Health`, environment in RG `Tools-Danesh`), sinds 2026-12-02 **altijd 1 replica aan** (geen cold start) op 0,25 vCPU / 0,5 GiB, gezet door `deploy-backend.yml` (`--min-replicas 1`). Stilstaande replica = gereduceerd idle-tarief → geschat ~€3-4/maand; terug naar scale-to-zero met `--min-replicas 0`. Kosten okt-nov 2026 (scale-to-zero): ~€0/maand na het weghalen van ACR. Image op **GitHub Container Registry** (`ghcr.io/daneshlachman/health-dashboard-backend`), gepulld met een `read:packages` token (secret `ghcrio-daneshlachman`, gedeeld met westerdokzon).
 - Frontend: Static Web App, gratis tier.
 - Database: Postgres Flexible B1ms 32 GB in het **gratis 12-maanden-aanbod, verloopt 13 juni 2027** → daarna ~€15/maand. Vóór die datum migreren naar een gratis Postgres (Neon/Supabase) of accepteren.
 - `westerdokzon` in RG `Tools-Danesh` is een ander project (min 1 replica, ~€3,70/maand) — niet aanraken.
