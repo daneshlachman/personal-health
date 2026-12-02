@@ -34,6 +34,11 @@ function Tile({ label, children, className = "text-gray-900" }) {
   );
 }
 
+// Generate requests still running, by date. Outside the component so switching pages (which
+// unmounts it, on Dashboard and Workouts alike) doesn't lose track: on return it picks the
+// request up again and keeps showing "Denken…" until the advice is in.
+const pending = {};
+
 export default function TrainingAdvice() {
   const today = toLocalISO(new Date());
   const cacheKey = `training-advice-${today}`;
@@ -54,19 +59,13 @@ export default function TrainingAdvice() {
     }
   };
 
-  // Only on an explicit tap: syncs Whoop/Hevy/Garmin and asks Claude (never automatic)
-  const generate = async () => {
+  const follow = async (request) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API}/api/workouts/recommendation`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date: today }),
-      });
-      const data = await res.json();
+      const { ok, data } = await request;
       apply(data);
-      if (!res.ok) setError(data.error || "Er ging iets mis");
+      if (!ok) setError(data.error || "Er ging iets mis");
     } catch {
       setError("Kon de server niet bereiken");
     } finally {
@@ -74,8 +73,26 @@ export default function TrainingAdvice() {
     }
   };
 
+  // Only on an explicit tap: syncs Whoop/Hevy/Garmin and asks Claude (never automatic)
+  const generate = () => {
+    pending[today] ||= fetch(`${API}/api/workouts/recommendation`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date: today }),
+    })
+      .then(async (res) => {
+        const data = await res.json();
+        // Cache here too: the component that asked may be gone by now
+        if (data?.recommendation) setCache(cacheKey, { recommendation: data.recommendation, summary: data.summary });
+        return { ok: res.ok, data };
+      })
+      .finally(() => { delete pending[today]; });
+    follow(pending[today]);
+  };
+
   // Show today's advice if there is one; generating is up to the user
   useEffect(() => {
+    if (pending[today]) follow(pending[today]);
     fetch(`${API}/api/workouts/recommendation?date=${today}`)
       .then((r) => r.json())
       .then(apply)
