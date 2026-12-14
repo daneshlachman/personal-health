@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { API } from "../utils/api";
 import { toDecimal } from "../utils/decimal";
-import { cachedFetch, getCached, setCache } from "../utils/cache";
+import { cachedFetch, fetchJson, getCached, setCache } from "../utils/cache";
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine,
 } from "recharts";
@@ -239,8 +239,8 @@ export default function Dashboard({ onNavigate }) {
     if (cachedTdee) setTdee(cachedTdee); else setTdee(null);
 
     Promise.all([
-      fetch(`${API}/api/whoop/today?date=${date}`).then((r) => r.json()),
-      fetch(`${API}/api/tdee/today?date=${date}`).then((r) => r.json()),
+      fetchJson(`${API}/api/whoop/today?date=${date}`),
+      fetchJson(`${API}/api/tdee/today?date=${date}`),
     ]).then(([whoopData, tdeeData]) => {
       if (dateRef.current !== date) return; // navigated away
       setCache(whoopKey, whoopData);
@@ -271,8 +271,7 @@ export default function Dashboard({ onNavigate }) {
       (weights) => setWeightData(parseWeights(weights)),
     );
 
-    fetch(`${API}/api/whoop/status`)
-      .then((r) => r.json())
+    fetchJson(`${API}/api/whoop/status`)
       .then((status) => {
         setCache("whoop-status", status);
         setWhoopConnected(status.connected);
@@ -293,8 +292,8 @@ export default function Dashboard({ onNavigate }) {
       if (data.status === "ok") {
         localStorage.setItem("lastWhoopSync", Date.now().toString());
         const [weights, today] = await Promise.all([
-          fetch(`${API}/api/weight?days=${weightDays}`).then((r) => r.json()),
-          fetch(`${API}/api/whoop/today`).then((r) => r.json()),
+          fetchJson(`${API}/api/weight?days=${weightDays}`),
+          fetchJson(`${API}/api/whoop/today`),
         ]);
         setCache(`weight-${weightDays}`, weights);
         setCache(`whoop-today-${todayISO}`, today);

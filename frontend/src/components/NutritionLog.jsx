@@ -71,10 +71,7 @@ function RecentFoods({ meal, date, onSaved, onClose }) {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetch(`${API}/api/nutrition/frequent?meal=${meal}`)
-      .then((r) => r.json())
-      .then(setRecent)
-      .catch(console.error);
+    cachedFetch(`${API}/api/nutrition/frequent?meal=${meal}`, `nutrition-frequent-${meal}`, setRecent);
   }, [meal]);
 
   // Same item again, with the macros of its last log

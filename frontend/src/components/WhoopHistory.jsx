@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { API } from "../utils/api";
+import { cachedFetch, getCached } from "../utils/cache";
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   CartesianGrid, ReferenceLine, Legend,
@@ -173,11 +174,9 @@ export default function WhoopHistory({ onBack, initialTab = "recovery" }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
-    fetch(`${API}/api/whoop/history?days=${days}`)
-      .then(r => r.json())
-      .then(setData)
-      .catch(console.error)
+    const key = `whoop-history-${days}`;
+    setLoading(!getCached(key));
+    cachedFetch(`${API}/api/whoop/history?days=${days}`, key, setData)
       .finally(() => setLoading(false));
   }, [days]);
 

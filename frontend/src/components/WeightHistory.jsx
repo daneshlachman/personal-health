@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { API, withKey } from "../utils/api";
 import { toDecimal } from "../utils/decimal";
-import { invalidateCachePrefix } from "../utils/cache";
+import { cachedFetch, getCached, invalidateCachePrefix } from "../utils/cache";
 import { usePinchZoom } from "../utils/usePinchZoom";
 import { compressImage } from "../utils/image";
 import {
@@ -258,11 +258,9 @@ export default function WeightHistory({ onBack }) {
   const [compareB, setCompareB] = useState(null);
 
   const fetchData = () => {
-    setLoading(true);
-    fetch(`${API}/api/weight?days=${days}`)
-      .then(r => r.json())
-      .then(data => { setRows(data); setLoading(false); })
-      .catch(console.error)
+    const key = `weight-${days}`;
+    setLoading(!getCached(key));
+    cachedFetch(`${API}/api/weight?days=${days}`, key, setRows)
       .finally(() => setLoading(false));
   };
 

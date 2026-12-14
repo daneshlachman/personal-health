@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { API } from "../utils/api";
+import { cachedFetch, getCached } from "../utils/cache";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   CartesianGrid, ReferenceLine, Legend,
@@ -192,10 +193,7 @@ function IntakeEstimateCard() {
   const [e, setE] = useState(null);
 
   useEffect(() => {
-    fetch(`${API}/api/calories/intake-estimate`)
-      .then(r => r.json())
-      .then(setE)
-      .catch(console.error);
+    cachedFetch(`${API}/api/calories/intake-estimate`, "tdee-intake-estimate", setE);
   }, []);
 
   if (!e) return null;
@@ -251,10 +249,7 @@ function CalibrationCard() {
   const [c, setC] = useState(null);
 
   useEffect(() => {
-    fetch(`${API}/api/calories/calibration`)
-      .then(r => r.json())
-      .then(setC)
-      .catch(console.error);
+    cachedFetch(`${API}/api/calories/calibration`, "tdee-calibration", setC);
   }, []);
 
   if (!c) return null;
@@ -352,18 +347,19 @@ function WeeklyChart({ data }) {
   );
 }
 
+const initialHistoryDays = () => Math.max(30, daysSince(windowStart(0)));
+
 export default function CaloriesHistory({ onBack }) {
-  const [data, setData] = useState([]);
+  const [data, setData] = useState(() => getCached(`tdee-calories-history-${initialHistoryDays()}`) || []);
   const [loading, setLoading] = useState(true);
   const [kpiDays, setKpiDays] = useState(7);
   // Grows when the calendar pages back to weeks the loaded history doesn't cover
-  const [historyDays, setHistoryDays] = useState(Math.max(30, daysSince(windowStart(0))));
+  const [historyDays, setHistoryDays] = useState(initialHistoryDays);
 
   useEffect(() => {
-    fetch(`${API}/api/calories/history?days=${historyDays}`)
-      .then(r => r.json())
-      .then(setData)
-      .catch(console.error)
+    const key = `tdee-calories-history-${historyDays}`;
+    if (getCached(key)) setLoading(false);
+    cachedFetch(`${API}/api/calories/history?days=${historyDays}`, key, setData)
       .finally(() => setLoading(false));
   }, [historyDays]);
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { API } from "../utils/api";
-import { invalidateCachePrefix } from "../utils/cache";
+import { cachedFetch, invalidateCachePrefix } from "../utils/cache";
 
 const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const WINDOW_WEEKS = 4;
@@ -43,16 +43,18 @@ export default function CreatineHistory({ onBack }) {
   const end = cells[cells.length - 1];
 
   const load = () => {
-    fetch(`${API}/api/creatine/history?start=${toLocalISO(start)}&end=${toLocalISO(end)}`)
-      .then((r) => r.json())
-      .then((d) => setData({ ...d, taken: new Set(d.taken) }))
-      .catch(console.error);
+    cachedFetch(
+      `${API}/api/creatine/history?start=${toLocalISO(start)}&end=${toLocalISO(end)}`,
+      `creatine-history-${toLocalISO(start)}`,
+      (d) => setData({ ...d, taken: new Set(d.taken) }),
+    );
     const from = new Date(todayISO + "T12:00:00");
     from.setDate(from.getDate() - 29);
-    fetch(`${API}/api/creatine/history?start=${toLocalISO(from)}&end=${todayISO}`)
-      .then((r) => r.json())
-      .then((d) => setLast30(d.taken.length))
-      .catch(console.error);
+    cachedFetch(
+      `${API}/api/creatine/history?start=${toLocalISO(from)}&end=${todayISO}`,
+      "creatine-last30",
+      (d) => setLast30(d.taken.length),
+    );
   };
 
   useEffect(load, [page]);

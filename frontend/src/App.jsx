@@ -56,11 +56,15 @@ export default function App() {
     return () => window.removeEventListener("api-unauthorized", onUnauthorized);
   }, []);
 
-  // Warmup ping — fires immediately so the container starts heating up.
-  // Response is intentionally ignored; this just breaks the cold-start silence.
-  useEffect(() => {
-    fetch(`${API}/health`).catch(() => {});
-  }, []);
+  // Warmup ping: starts the backend if it's asleep (off at night, see deploy-backend.yml).
+  // A warm backend answers in well under a second; if it takes longer, say so, while the
+  // pages show their cached data.
+  const [waking, setWaking] = useState(false);
+  const warmUp = () => {
+    const slow = setTimeout(() => setWaking(true), 1500);
+    fetch(`${API}/health`).catch(() => {}).finally(() => { clearTimeout(slow); setWaking(false); });
+  };
+  useEffect(warmUp, []);
 
   // An installed PWA on iOS resumes from the background without reloading, so mount-time
   // syncs wouldn't run again. On resume: a new day reloads the page ("today" is computed
@@ -76,7 +80,7 @@ export default function App() {
       if (new Date().toDateString() !== loadedDay) {
         window.location.reload();
       } else if (hiddenAt && Date.now() - hiddenAt > 30 * 60 * 1000) {
-        fetch(`${API}/health`).catch(() => {});
+        warmUp();
         setResumeKey((k) => k + 1);
       }
       hiddenAt = null;
@@ -89,6 +93,12 @@ export default function App() {
 
   return (
     <div className="flex flex-col bg-gray-50" style={{ height: "100svh" }}>
+      {waking && (
+        <div className="bg-gray-100 text-gray-500 text-xs text-center py-1 flex items-center justify-center gap-2">
+          <span className="w-3 h-3 rounded-full border-2 border-gray-300 border-t-gray-500 animate-spin" />
+          Waking up server… showing saved data
+        </div>
+      )}
       {/* Page content */}
       <main key={resumeKey} className="flex-1 overflow-y-auto">
         {activeTab === "dashboard" && <Dashboard key={tabReset} onNavigate={setActiveTab} />}

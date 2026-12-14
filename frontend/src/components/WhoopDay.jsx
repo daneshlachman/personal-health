@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { API } from "../utils/api";
+import { cachedFetch, getCached } from "../utils/cache";
 import {
   BarChart, Bar, LineChart, Line, Area, ComposedChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Cell, LabelList,
 } from "recharts";
@@ -360,13 +361,15 @@ export default function WhoopDay({ initialDate, initialTab = "recovery", onBack,
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const dateRef = useRef(date);
   useEffect(() => {
-    setLoading(true);
-    fetch(`${API}/api/whoop/details?date=${date}`)
-      .then((r) => r.json())
-      .then(setData)
-      .catch(console.error)
-      .finally(() => setLoading(false));
+    dateRef.current = date;
+    const key = `whoop-details-${date}`;
+    const cached = getCached(key);
+    setData(cached);
+    setLoading(!cached);
+    cachedFetch(`${API}/api/whoop/details?date=${date}`, key, (d) => { if (dateRef.current === date) setData(d); })
+      .finally(() => { if (dateRef.current === date) setLoading(false); });
   }, [date]);
 
   const isToday = date >= todayISO();
