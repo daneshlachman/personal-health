@@ -212,6 +212,40 @@ def _whoop_detail(r):
     }
 
 
+@whoop_bp.route("/whoop/steps")
+def steps():
+    """Steps for one day: the running total through the day (samples taken at each sync,
+    local HH:MM) and the 7 days up to it, plus the 30-day average."""
+    from datetime import date, timedelta
+    from app.models import WhoopData, WhoopStepSample
+    from app.services.energy import LOCAL_TZ
+    user = _ensure_user()
+    try:
+        target = date.fromisoformat(request.args["date"]) if request.args.get("date") else local_today()
+    except ValueError:
+        return jsonify({"error": "invalid date"}), 400
+    rows = (
+        WhoopData.query.with_entities(WhoopData.date, WhoopData.step_count)
+        .filter_by(user_id=user.id)
+        .filter(WhoopData.date > target - timedelta(days=BASELINE_DAYS), WhoopData.date <= target)
+        .all()
+    )
+    by_date = {r.date: r.step_count for r in rows}
+    known = [v for v in by_date.values() if v is not None]
+    samples = (
+        WhoopStepSample.query.filter_by(user_id=user.id, date=target)
+        .order_by(WhoopStepSample.taken_at).all()
+    )
+    return jsonify({
+        "date": target.isoformat(),
+        "steps": by_date.get(target),
+        "avg_30": round(sum(known) / len(known)) if known else None,
+        "week": [{"date": (target - timedelta(days=i)).isoformat(), "steps": by_date.get(target - timedelta(days=i))}
+                 for i in range(TREND_DAYS - 1, -1, -1)],
+        "samples": [{"time": s.taken_at.astimezone(LOCAL_TZ).strftime("%H:%M"), "steps": s.steps} for s in samples],
+    })
+
+
 @whoop_bp.route("/whoop/details")
 def details():
     """One day in full, the week up to it, and the 30-day average before it per metric."""

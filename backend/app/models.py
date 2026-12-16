@@ -104,6 +104,19 @@ class CreatineLog(db.Model):
     created_at = db.Column(db.DateTime(timezone=True), default=_now)
 
 
+class WhoopStepSample(db.Model):
+    """Today's Whoop step count at the moment of a sync. Whoop only gives a running total
+    per cycle, so these samples (hourly sync + app opens) are the steps-over-the-day curve."""
+    __tablename__ = "whoop_step_samples"
+    __table_args__ = (db.Index("ix_whoop_step_samples_user_date", "user_id", "date"),)
+
+    id = db.Column(db.String(36), primary_key=True, default=_uuid)
+    user_id = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=False)
+    date = db.Column(db.Date, nullable=False)
+    taken_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_now)
+    steps = db.Column(db.Integer, nullable=False)
+
+
 class WhoopData(db.Model):
     __tablename__ = "whoop_data"
 

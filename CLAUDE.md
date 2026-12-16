@@ -78,6 +78,7 @@ Afvinken op het Dashboard (`CreatineBar`); tik op de balk → `CreatineHistory` 
 | GET | `/api/whoop/today?date={date}` | `{recovery_score, sleep_score, hrv_ms, resting_hr, respiratory_rate, sleep_duration_hours, sleep_needed_hours, sleep_consistency_pct, sleep_efficiency_pct, sleep_disturbances}` |
 | GET | `/api/whoop/history?days={n}` | array van Whoop data objecten |
 | POST | `/api/whoop/disconnect` | `{status: "ok"}` |
+| GET | `/api/whoop/steps?date={date}` | `{date, steps, avg_30, week: [{date, steps}], samples: [{time, steps}]}` — `samples`: stappenstand van die dag per sync (`whoop_step_samples`, alleen bij wijziging), want Whoop geeft alleen een lopend totaal per cycle |
 
 #### Dashboard / TDEE
 | Method | Path | Response |

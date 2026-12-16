@@ -64,11 +64,11 @@ function BigRing({ value, color, label }) {
           style={{ transition: "stroke-dasharray 0.4s ease", filter: `drop-shadow(0 0 6px ${color}66)` }} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-5xl font-bold text-gray-900 leading-none">
-          {value != null ? Math.round(value) : "—"}<span className="text-xl font-semibold text-gray-400">%</span>
+        <span className="text-4xl font-bold text-gray-900 leading-none">
+          {value != null ? Math.round(value) : "—"}<span className="text-lg font-semibold text-gray-400">%</span>
         </span>
         {/* One word per line: "Sleep performance" doesn't fit on one line inside the ring */}
-        <span className="text-[11px] font-medium text-gray-500 uppercase tracking-widest mt-2 text-center leading-snug">
+        <span className="text-[10px] font-medium text-gray-500 uppercase tracking-widest mt-2 text-center leading-snug">
           {label.split(" ").map((w) => <span key={w} className="block">{w}</span>)}
         </span>
       </div>
@@ -96,10 +96,10 @@ function MetricRow({ label, value, baseline, unit = "", better = null, format = 
   // Value and average share one right-aligned column; the arrow sits on the value's line
   return (
     <div className="flex items-center justify-between py-3">
-      <span className="text-xs font-medium text-gray-600 uppercase tracking-wide">{label}</span>
+      <span className="text-[11px] font-medium text-gray-600 uppercase tracking-wide">{label}</span>
       <div className="flex items-start gap-2">
         <div className="text-right tabular-nums">
-          <p className="text-lg font-bold text-gray-900 leading-none">
+          <p className="text-base font-bold text-gray-900 leading-none">
             {value != null ? format(value) : "—"}{value != null && unit && <span className="text-[11px] font-normal text-gray-400 ml-0.5">{unit.trim()}</span>}
           </p>
           <p className="text-[11px] text-gray-400 leading-none mt-1">{baseline != null ? format(baseline) : "—"}</p>
@@ -117,7 +117,7 @@ function LevelRow({ label, value, levels }) {
   const level = value == null ? -1 : value >= levels[1] ? 2 : value >= levels[0] ? 1 : 0;
   return (
     <div className="flex items-center justify-between py-3">
-      <span className="text-xs font-medium text-gray-600 uppercase tracking-wide">{label}</span>
+      <span className="text-[11px] font-medium text-gray-600 uppercase tracking-wide">{label}</span>
       <div className="flex items-center gap-3">
         <div className="flex gap-1">
           {[0, 1, 2].map((i) => (
@@ -125,7 +125,7 @@ function LevelRow({ label, value, levels }) {
               style={i === level ? { background: LEVEL_COLORS[i] } : undefined} />
           ))}
         </div>
-        <span className="text-lg font-bold text-gray-900 leading-none tabular-nums w-12 text-right">
+        <span className="text-base font-bold text-gray-900 leading-none tabular-nums w-12 text-right">
           {value != null ? Math.round(value) : "—"}<span className="text-[11px] font-normal text-gray-400">%</span>
         </span>
       </div>
@@ -145,7 +145,7 @@ function LevelLegend() {
   );
 }
 
-const weekData = (week, map) =>
+export const weekData = (week, map) =>
   week.map((d) => ({ day: DAY_NAMES[new Date(d.date + "T12:00:00").getDay()], num: Number(d.date.slice(8)), ...map(d) }));
 
 // Two-line x-axis label: weekday over day number
@@ -159,7 +159,7 @@ function DayTick({ x, y, payload, data }) {
   );
 }
 
-const xAxisFor = (data) => (
+export const xAxisFor = (data) => (
   <XAxis dataKey="day" tick={(p) => <DayTick {...p} data={data} />} tickLine={false} axisLine={false} interval={0} height={28} />
 );
 
@@ -183,7 +183,7 @@ function WeekBars({ week, dataKey, colorFn, unit = "%" }) {
   );
 }
 
-function WeekLine({ week, dataKey, format = (v) => v }) {
+export function WeekLine({ week, dataKey, format = (v) => v }) {
   const data = weekData(week, (d) => ({ value: d[dataKey] ?? null }));
   const id = `fill-${dataKey}`;
   return (

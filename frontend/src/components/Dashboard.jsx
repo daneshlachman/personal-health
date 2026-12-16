@@ -35,6 +35,7 @@ import WeightHistory from "./WeightHistory";
 import CaloriesHistory from "./CaloriesHistory";
 import CreatineBar from "./CreatineBar";
 import CreatineHistory from "./CreatineHistory";
+import VitalHistory from "./VitalHistory";
 import Settings from "./Settings";
 import TrainingAdvice from "./TrainingAdvice";
 
@@ -213,6 +214,7 @@ export default function Dashboard({ onNavigate }) {
   const [showWeightHistory, setShowWeightHistory] = useState(false);
   const [showCaloriesHistory, setShowCaloriesHistory] = useState(false);
   const [showCreatine, setShowCreatine] = useState(false);
+  const [showVital, setShowVital] = useState(null); // "hrv" | "rhr" | "steps"
   const [showSettings, setShowSettings] = useState(false);
   const [addingWeight, setAddingWeight] = useState(false);
   const [weightInput, setWeightInput] = useState("");
@@ -341,6 +343,7 @@ export default function Dashboard({ onNavigate }) {
   if (showWeightHistory) return <WeightHistory onBack={() => setShowWeightHistory(false)} />;
   if (showCaloriesHistory) return <CaloriesHistory onBack={() => setShowCaloriesHistory(false)} />;
   if (showCreatine) return <CreatineHistory onBack={() => setShowCreatine(false)} />;
+  if (showVital) return <VitalHistory metric={showVital} date={date} onBack={() => setShowVital(null)} />;
   if (showSettings) return (
     <Settings
       onBack={() => setShowSettings(false)}
@@ -434,16 +437,16 @@ export default function Dashboard({ onNavigate }) {
       {whoop && (
         <div className="space-y-2">
           {whoop.hrv_ms != null && (
-            <div className="bg-white rounded-2xl px-4 py-1 shadow-sm cursor-pointer" onClick={() => setHistoryTab("recovery")}>
+            <div className="bg-white rounded-2xl px-4 py-1 shadow-sm cursor-pointer" onClick={() => setShowVital("hrv")}>
               <VitalStat label="Heart rate variability" value={whoop.hrv_ms} baseline={whoop.baseline_hrv_ms} better="up" />
             </div>
           )}
           {whoop.resting_hr != null && (
-            <div className="bg-white rounded-2xl px-4 py-1 shadow-sm cursor-pointer" onClick={() => setHistoryTab("recovery")}>
+            <div className="bg-white rounded-2xl px-4 py-1 shadow-sm cursor-pointer" onClick={() => setShowVital("rhr")}>
               <VitalStat label="Resting heart rate" value={whoop.resting_hr} baseline={whoop.baseline_resting_hr} better="down" />
             </div>
           )}
-          <div className="bg-white rounded-2xl px-4 py-1 shadow-sm">
+          <div className="bg-white rounded-2xl px-4 py-1 shadow-sm cursor-pointer" onClick={() => setShowVital("steps")}>
             <VitalStat label="Steps" value={whoop.step_count} format={(v) => Math.round(v).toLocaleString("en-GB")} />
           </div>
         </div>

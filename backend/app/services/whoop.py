@@ -7,7 +7,7 @@ from flask import current_app
 from sqlalchemy import text
 
 from app import db
-from app.models import OAuthToken, WhoopData, WeightLog, Workout, User
+from app.models import OAuthToken, WhoopData, WhoopStepSample, WeightLog, Workout, User
 
 # Whoop sport IDs → category for frontend display
 # https://developer.whoop.com/docs/developing/data-models/workout
@@ -353,6 +353,20 @@ def sync(user_id: str, days: int = 30) -> dict:
             )
             db.session.add(existing)
         upserted += 1
+
+    # Today's running step total, sampled at each sync: the steps-over-the-day curve.
+    # Only stored when it changed since the last sample.
+    try:
+        from app.services.energy import local_today
+        today_local = local_today()
+        steps_now = (day_map.get(today_local) or {}).get("step_count")
+        if steps_now is not None:
+            last = (WhoopStepSample.query.filter_by(user_id=user_id, date=today_local)
+                    .order_by(WhoopStepSample.taken_at.desc()).first())
+            if last is None or last.steps != steps_now:
+                db.session.add(WhoopStepSample(user_id=user_id, date=today_local, steps=int(steps_now)))
+    except Exception as e:
+        current_app.logger.warning(f"Whoop step sample failed: {e}")
 
     # Also sync body weight from Whoop
     weight_synced = 0
