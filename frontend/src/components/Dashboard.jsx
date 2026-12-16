@@ -419,10 +419,13 @@ export default function Dashboard({ onNavigate }) {
 
       {/* Last night: HRV and resting heart rate vs. the 30-day average */}
       {whoop && (whoop.hrv_ms != null || whoop.resting_hr != null) && (
-        <div className="bg-white rounded-2xl px-4 py-1 shadow-sm divide-y divide-gray-50 cursor-pointer"
-          onClick={() => setHistoryTab("recovery")}>
-          <VitalStat label="Heart rate variability" value={whoop.hrv_ms} baseline={whoop.baseline_hrv_ms} better="up" />
-          <VitalStat label="Resting heart rate" value={whoop.resting_hr} baseline={whoop.baseline_resting_hr} better="down" />
+        <div className="space-y-2">
+          {[["Heart rate variability", whoop.hrv_ms, whoop.baseline_hrv_ms, "up"],
+            ["Resting heart rate", whoop.resting_hr, whoop.baseline_resting_hr, "down"]].map(([label, value, baseline, better]) => (
+            <div key={label} className="bg-white rounded-2xl px-4 py-1 shadow-sm cursor-pointer" onClick={() => setHistoryTab("recovery")}>
+              <VitalStat label={label} value={value} baseline={baseline} better={better} />
+            </div>
+          ))}
         </div>
       )}
 
