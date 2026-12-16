@@ -306,7 +306,7 @@ function AppUpdate() {
 
 export default function Settings({ onBack, whoopConnected, syncing, onSync, onDisconnect }) {
   return (
-    <div className="p-4 space-y-4 max-w-lg mx-auto">
+    <div className="px-2.5 py-4 space-y-4 max-w-lg mx-auto">
       <div className="flex items-center gap-3">
         <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-600 text-xl">←</button>
         <h1 className="text-xl font-bold text-gray-900">Settings</h1>

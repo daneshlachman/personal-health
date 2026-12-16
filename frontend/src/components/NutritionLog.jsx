@@ -762,7 +762,7 @@ export default function NutritionLog() {
   };
 
   return (
-    <div className="p-4 space-y-4 max-w-lg mx-auto">
+    <div className="px-2.5 py-4 space-y-4 max-w-lg mx-auto">
       <div className="flex items-center justify-between">
         <button onClick={prevDay} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-600 text-2xl font-light">‹</button>
         <button onClick={() => setCalendarOpen(true)} className="flex flex-col items-center">

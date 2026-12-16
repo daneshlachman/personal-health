@@ -181,7 +181,7 @@ export default function WhoopHistory({ onBack, initialTab = "recovery" }) {
   }, [days]);
 
   return (
-    <div className="p-4 space-y-4 max-w-lg mx-auto">
+    <div className="px-2.5 py-4 space-y-4 max-w-lg mx-auto">
       <div className="flex items-center gap-3">
         <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-600 text-xl">←</button>
         <div className="flex bg-gray-100 rounded-xl p-1 gap-1">
