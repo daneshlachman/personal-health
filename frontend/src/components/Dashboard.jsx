@@ -84,7 +84,7 @@ function Ring({ value, goal, label, color, size = 80, inverse = false, showPct =
 // Last night's value against the 30-day average: big arrow, green when better, red when worse
 function VitalStat({ label, value, baseline, unit, better }) {
   const diff = value != null && baseline != null ? value - baseline : null;
-  const same = diff == null || Math.abs(diff) < 0.02 * baseline;
+  const same = diff == null || Math.round(value) === Math.round(baseline); // like WHOOP: any visible difference gets an arrow
   const good = !same && (better === "up") === diff > 0;
   return (
     <div className="flex items-center justify-between px-1">
