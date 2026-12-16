@@ -81,6 +81,29 @@ function Ring({ value, goal, label, color, size = 80, inverse = false, showPct =
 }
 
 
+// Last night's value against the 30-day average: big arrow, green when better, red when worse
+function VitalStat({ label, value, baseline, unit, better }) {
+  const diff = value != null && baseline != null ? value - baseline : null;
+  const same = diff == null || Math.abs(diff) < 0.02 * baseline;
+  const good = !same && (better === "up") === diff > 0;
+  return (
+    <div className="flex items-center justify-between px-1">
+      <div>
+        <p className="text-xs text-gray-500 uppercase tracking-wide">{label}</p>
+        <p className="text-2xl font-bold text-gray-900 leading-tight tabular-nums">
+          {value != null ? Math.round(value) : "—"}<span className="text-xs font-semibold text-gray-400 ml-1">{unit}</span>
+        </p>
+        <p className="text-[11px] text-gray-400">{baseline != null ? `30-day avg ${Math.round(baseline)}` : "\u00a0"}</p>
+      </div>
+      {diff != null && (
+        <span className={`text-3xl leading-none ${same ? "text-gray-300" : good ? "text-green-500" : "text-red-500"}`}>
+          {same ? "–" : diff > 0 ? "▲" : "▼"}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function recoveryColor(score) {
   if (score == null) return "#9ca3af";
   if (score >= 67) return "#22c55e";
@@ -396,6 +419,15 @@ export default function Dashboard({ onNavigate }) {
           <Ring size={96} value={whoop?.step_count} goal={STEP_GOAL} label="Steps" color={(whoop?.step_count || 0) >= STEP_GOAL ? "#22c55e" : "#0ea5e9"} showPct={false} unit={`/ ${STEP_GOAL / 1000}k`} unitBelow={true} />
         </div>
       </div>
+
+      {/* Last night: HRV and resting heart rate vs. the 30-day average */}
+      {whoop && (whoop.hrv_ms != null || whoop.resting_hr != null) && (
+        <div className="bg-white rounded-2xl p-4 shadow-sm grid grid-cols-2 divide-x divide-gray-100 cursor-pointer"
+          onClick={() => setHistoryTab("recovery")}>
+          <div className="pr-3"><VitalStat label="HRV" value={whoop.hrv_ms} baseline={whoop.baseline_hrv_ms} unit="ms" better="up" /></div>
+          <div className="pl-3"><VitalStat label="Resting HR" value={whoop.resting_hr} baseline={whoop.baseline_resting_hr} unit="bpm" better="down" /></div>
+        </div>
+      )}
 
       {/* Calories: one compact row */}
       {tdee && (

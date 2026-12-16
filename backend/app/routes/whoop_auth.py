@@ -128,7 +128,22 @@ def today():
     record = WhoopData.query.filter_by(user_id=user.id, date=target).first()
     if not record:
         return jsonify({"error": "no data"})
-    return jsonify(record.to_dict())
+    # 30-day averages (same window as /whoop/details) for the Dashboard's HRV / RHR row
+    from datetime import timedelta
+    recent = (
+        WhoopData.query.with_entities(WhoopData.hrv_ms, WhoopData.resting_hr)
+        .filter_by(user_id=user.id)
+        .filter(WhoopData.date > target - timedelta(days=BASELINE_DAYS), WhoopData.date <= target)
+        .all()
+    )
+    def avg(vals):
+        vals = [v for v in vals if v is not None]
+        return round(sum(vals) / len(vals), 1) if vals else None
+    return jsonify({
+        **record.to_dict(),
+        "baseline_hrv_ms": avg([r.hrv_ms for r in recent]),
+        "baseline_resting_hr": avg([r.resting_hr for r in recent]),
+    })
 
 
 BASELINE_DAYS = 30
