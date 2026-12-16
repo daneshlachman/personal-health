@@ -35,7 +35,6 @@ export default function CreatineBar({ date, onOpen }) {
       <button onClick={onOpen} className="flex-1 min-w-0 flex items-center gap-3 text-left">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-gray-900">💊 Creatine</p>
-          {s.streak > 1 && <p className="text-[11px] text-gray-400">{s.streak}-day streak</p>}
         </div>
         <div className="flex-1 flex justify-end items-center gap-1.5">
           {s.last7.slice(0, 6).map((d) => (

@@ -132,17 +132,13 @@ export default function TrainingAdvice() {
           className={`w-full text-left mt-3 ${loading ? "opacity-50" : ""}`}
           aria-expanded={expanded}
         >
-          {summary ? (
-            <>
-              <div className="grid grid-cols-3 gap-3">
-                <Tile label="Type">{summary.type}</Tile>
-                <Tile label="Duur">{summary.duration_min > 0 ? `${summary.duration_min} min` : "—"}</Tile>
-                <Tile label="Intensiteit" className={intensity.cls}>{intensity.label}</Tile>
-              </div>
-              <p className="text-sm text-gray-600 mt-3">{summary.headline}</p>
-            </>
-          ) : (
-            !expanded && <p className="text-sm text-gray-600 line-clamp-2">{advice.replace(/[*_#>]/g, "")}</p>
+          {/* Type, duration and intensity only; the text itself is behind "Toon analyse" */}
+          {summary && (
+            <div className="grid grid-cols-3 gap-3">
+              <Tile label="Type">{summary.type}</Tile>
+              <Tile label="Duur">{summary.duration_min > 0 ? `${summary.duration_min} min` : "—"}</Tile>
+              <Tile label="Intensiteit" className={intensity.cls}>{intensity.label}</Tile>
+            </div>
           )}
           <span className="text-xs text-brand-600 font-medium mt-2 inline-block">
             {expanded ? "Verberg analyse ▴" : "Toon analyse ▾"}
