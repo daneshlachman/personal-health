@@ -297,8 +297,8 @@ function RecoveryView({ day, week, baseline }) {
       <Card>
         <BigRing value={day.recovery_score} color={recoveryColor(day.recovery_score)} label="Recovery" />
         <div className="divide-y divide-gray-50 mt-3">
-          <MetricRow label="Heart rate variability" value={day.hrv_ms} baseline={baseline.hrv_ms} unit=" ms" better="up" format={Math.round} />
-          <MetricRow label="Resting heart rate" value={day.resting_hr} baseline={baseline.resting_hr} unit=" bpm" better="down" format={Math.round} />
+          <MetricRow label="Heart rate variability" value={day.hrv_ms} baseline={baseline.hrv_ms} better="up" format={Math.round} />
+          <MetricRow label="Resting heart rate" value={day.resting_hr} baseline={baseline.resting_hr} better="down" format={Math.round} />
           <MetricRow label="Respiratory rate" value={day.respiratory_rate} baseline={baseline.respiratory_rate} better="down" format={dec1} />
           <MetricRow label="Sleep performance" value={day.sleep_score} baseline={baseline.sleep_score} unit="%" better="up" format={Math.round} />
         </div>

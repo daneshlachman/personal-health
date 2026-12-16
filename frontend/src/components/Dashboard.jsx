@@ -82,7 +82,7 @@ function Ring({ value, goal, label, color, size = 80, inverse = false, showPct =
 
 
 // Last night's value against the 30-day average: big arrow, green when better, red when worse
-function VitalStat({ label, value, baseline, unit, better }) {
+function VitalStat({ label, value, baseline, better }) {
   const diff = value != null && baseline != null ? value - baseline : null;
   const same = diff == null || Math.round(value) === Math.round(baseline); // like WHOOP: any visible difference gets an arrow
   const good = !same && (better === "up") === diff > 0;
@@ -91,7 +91,7 @@ function VitalStat({ label, value, baseline, unit, better }) {
       <div>
         <p className="text-xs text-gray-500 uppercase tracking-wide">{label}</p>
         <p className="text-2xl font-bold text-gray-900 leading-tight tabular-nums">
-          {value != null ? Math.round(value) : "—"}<span className="text-xs font-semibold text-gray-400 ml-1">{unit}</span>
+          {value != null ? Math.round(value) : "—"}
         </p>
         <p className="text-[11px] text-gray-400">{baseline != null ? `30-day avg ${Math.round(baseline)}` : "\u00a0"}</p>
       </div>
@@ -424,8 +424,8 @@ export default function Dashboard({ onNavigate }) {
       {whoop && (whoop.hrv_ms != null || whoop.resting_hr != null) && (
         <div className="bg-white rounded-2xl p-4 shadow-sm grid grid-cols-2 divide-x divide-gray-100 cursor-pointer"
           onClick={() => setHistoryTab("recovery")}>
-          <div className="pr-3"><VitalStat label="HRV" value={whoop.hrv_ms} baseline={whoop.baseline_hrv_ms} unit="ms" better="up" /></div>
-          <div className="pl-3"><VitalStat label="Resting HR" value={whoop.resting_hr} baseline={whoop.baseline_resting_hr} unit="bpm" better="down" /></div>
+          <div className="pr-3"><VitalStat label="HRV" value={whoop.hrv_ms} baseline={whoop.baseline_hrv_ms} better="up" /></div>
+          <div className="pl-3"><VitalStat label="Resting HR" value={whoop.resting_hr} baseline={whoop.baseline_resting_hr} better="down" /></div>
         </div>
       )}
 
