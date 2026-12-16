@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { API } from "../utils/api";
 import { toDecimal } from "../utils/decimal";
 import { cachedFetch, fetchJson, getCached, setCache } from "../utils/cache";
+import { getLayout } from "../utils/dashboardLayout";
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine,
 } from "recharts";
@@ -97,6 +98,14 @@ function VitalStat({ label, value, baseline, better, format = Math.round }) {
       </div>
     </div>
   );
+}
+
+// One Dashboard widget at its place in the layout (defined here, not inside Dashboard, so
+// its contents aren't remounted on every render)
+function Widget({ layout, id, children }) {
+  const i = layout.findIndex((w) => w.id === id);
+  if (layout[i]?.hidden) return null;
+  return <div className="empty:hidden" style={{ order: i + 1 }}>{children}</div>;
 }
 
 function recoveryColor(score) {
@@ -364,8 +373,12 @@ export default function Dashboard({ onNavigate }) {
   }
 
 
+  // Widget order and visibility (Settings → Dashboard layout): a flex column with CSS order,
+  // header and calendar stay on top (order 0). Wrappers with nothing inside take no space.
+  const layout = getLayout();
+
   return (
-    <div className="px-2.5 py-4 space-y-4 max-w-lg mx-auto">
+    <div className="px-2.5 py-4 flex flex-col gap-4 max-w-lg mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center">
@@ -406,15 +419,18 @@ export default function Dashboard({ onNavigate }) {
         />
       )}
 
-      {/* Whoop: recovery, sleep, steps side by side */}
+      {/* Whoop: recovery and sleep rings */}
+      <Widget layout={layout} id="rings">
       <div className="bg-white rounded-2xl p-4 shadow-sm">
         <div className="flex justify-around">
           <Ring size={110} value={whoop?.recovery_score} goal={100} label="Recovery" color={recoveryColor(whoop?.recovery_score)} showPct={false} unit="%" onClick={() => setHistoryTab("recovery")} />
           <Ring size={110} value={whoop?.sleep_score} goal={100} label="Sleep" color={sleepColor(whoop?.sleep_score)} showPct={false} unit="%" onClick={() => setHistoryTab("sleep")} />
         </div>
       </div>
+      </Widget>
 
       {/* Last night: HRV and resting heart rate vs. the 30-day average; then today's steps */}
+      <Widget layout={layout} id="vitals">
       {whoop && (
         <div className="space-y-2">
           {whoop.hrv_ms != null && (
@@ -432,8 +448,10 @@ export default function Dashboard({ onNavigate }) {
           </div>
         </div>
       )}
+      </Widget>
 
       {/* Calories: one compact row */}
+      <Widget layout={layout} id="calories">
       {tdee && (
         <div className="bg-white rounded-2xl shadow-sm px-4 py-3.5 grid grid-cols-3 gap-2">
           <button onClick={() => setShowCaloriesHistory(true)} className="flex flex-col items-start gap-0.5 text-left">
@@ -461,13 +479,15 @@ export default function Dashboard({ onNavigate }) {
           </button>
         </div>
       )}
+      </Widget>
 
-      <CreatineBar date={date} onOpen={() => setShowCreatine(true)} />
+      <Widget layout={layout} id="creatine"><CreatineBar date={date} onOpen={() => setShowCreatine(true)} /></Widget>
 
       {/* Training advice only applies to today */}
-      {date === todayISO && <TrainingAdvice />}
+      <Widget layout={layout} id="training">{date === todayISO && <TrainingAdvice />}</Widget>
 
       {/* Weight chart */}
+      <Widget layout={layout} id="weight">
       <div className="bg-white rounded-2xl p-4 shadow-sm">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -568,6 +588,7 @@ export default function Dashboard({ onNavigate }) {
           );
         })()}
       </div>
+      </Widget>
 
     </div>
   );

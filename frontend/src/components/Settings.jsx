@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { API, withKey } from "../utils/api";
 import { cachedFetch, setCache, invalidateCachePrefix } from "../utils/cache";
 import { sunTimes, useThemeSetting } from "../utils/theme";
+import { getLayout, saveLayout, resetLayout } from "../utils/dashboardLayout";
 
 const THEMES = [
   { value: "auto", label: "Auto" },
@@ -268,6 +269,42 @@ function Goals() {
   );
 }
 
+// Order of the Dashboard's widgets (↑ ↓) and which ones show (tap the name)
+function DashboardLayout() {
+  const [layout, setLayout] = useState(getLayout);
+  const update = (next) => { setLayout(next); saveLayout(next); };
+  const move = (i, d) => {
+    const next = [...layout];
+    [next[i], next[i + d]] = [next[i + d], next[i]];
+    update(next);
+  };
+  const toggle = (i) => update(layout.map((w, j) => (j === i ? { ...w, hidden: !w.hidden } : w)));
+  const arrow = "w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-20";
+  return (
+    <div className="bg-white rounded-2xl p-4 shadow-sm">
+      <div className="flex items-center justify-between mb-1">
+        <p className="text-sm font-semibold text-gray-900">Dashboard layout</p>
+        <button onClick={() => { resetLayout(); setLayout(getLayout()); }} className="text-xs text-gray-400">Reset</button>
+      </div>
+      <p className="text-xs text-gray-400 mb-2">Arrows move a block; tap a name to show or hide it.</p>
+      <ul className="divide-y divide-gray-50">
+        {layout.map((w, i) => (
+          <li key={w.id} className="flex items-center gap-2 py-1.5">
+            <button onClick={() => toggle(i)} className="flex-1 flex items-center gap-2 text-left">
+              <span className={`w-4 h-4 rounded border flex items-center justify-center text-[10px] ${w.hidden ? "border-gray-300" : "bg-brand-500 border-brand-500 text-white"}`}>
+                {w.hidden ? "" : "✓"}
+              </span>
+              <span className={`text-sm ${w.hidden ? "text-gray-400" : "text-gray-800"}`}>{w.label}</span>
+            </button>
+            <button onClick={() => move(i, -1)} disabled={i === 0} className={arrow} aria-label="Move up">↑</button>
+            <button onClick={() => move(i, 1)} disabled={i === layout.length - 1} className={arrow} aria-label="Move down">↓</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 // The home-screen app keeps running its cached copy until the service worker swaps it,
 // which can take two launches. This drops the service worker and its caches and reloads,
 // so the latest version comes straight from the server. localStorage (API key, cached
@@ -321,6 +358,8 @@ export default function Settings({ onBack, whoopConnected, syncing, onSync, onDi
       <CreatineDose />
 
       <AdaptiveBurn />
+
+      <DashboardLayout />
 
       <AppUpdate />
 

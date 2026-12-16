@@ -130,6 +130,7 @@ UserProfile:  { height_cm, date_of_birth, gender, avg_daily_steps }
 Componenten in `frontend/src/components/`: Dashboard, NutritionLog, WorkoutLog, Chat, WeightHistory, WhoopHistory, CaloriesHistory.
 
 - **Dashboard**: datum nav + kalender, Recovery / Sleep / Steps ringen naast elkaar, calorie kaarten (Burned/Consumed/Balance), mini weight chart, Whoop sync/connect.
+- **Dashboard layout**: volgorde en zichtbaarheid van de widgets in Settings (↑/↓, tik = tonen/verbergen), per apparaat in localStorage (`utils/dashboardLayout.js`). Dashboard is een flex-kolom; elke widget zit in `<Widget id>` met CSS `order`. Nieuwe widget: toevoegen aan `WIDGETS` en in `<Widget>` wikkelen.
 - **Whoop ring kleuren**: recovery ≥67 groen, ≥34 geel, anders rood. Sleep ≥85 groen, ≥70 blauw, anders rood. Steps ≥10k groen.
 - **Getalvelden**: altijd `type="text" inputMode="decimal"` + `toDecimal()` uit `utils/decimal.js`. `type="number"` slikt "86,3" op een NL iPhone.
 - **Inputs**: `text-base` (16px) anders zoomt iOS in; `autoComplete="off"`.
