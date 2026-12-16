@@ -145,16 +145,6 @@ function LevelLegend() {
   );
 }
 
-function VsAverage({ date }) {
-  return (
-    <div className="mt-2 rounded-xl bg-gray-50 px-3 py-2 flex items-center gap-1.5 text-xs">
-      <span className="text-green-500 text-[9px]">▲</span><span className="text-orange-500 text-[9px] -ml-1">▼</span>
-      <span className="font-medium text-gray-700">{fmtDay(date)}</span>
-      <span className="text-gray-400">vs. last 30 days</span>
-    </div>
-  );
-}
-
 const weekData = (week, map) =>
   week.map((d) => ({ day: DAY_NAMES[new Date(d.date + "T12:00:00").getDay()], num: Number(d.date.slice(8)), ...map(d) }));
 
@@ -302,7 +292,6 @@ function RecoveryView({ day, week, baseline }) {
           <MetricRow label="Respiratory rate" value={day.respiratory_rate} baseline={baseline.respiratory_rate} better="down" format={dec1} />
           <MetricRow label="Sleep performance" value={day.sleep_score} baseline={baseline.sleep_score} unit="%" better="up" format={Math.round} />
         </div>
-        <VsAverage date={day.date} />
       </Card>
       <Card title="Recovery" sub="Last 7 days"><WeekBars week={week} dataKey="recovery_score" colorFn={recoveryColor} /></Card>
       <Card title="Heart rate variability (ms)"><WeekLine week={week} dataKey="hrv_ms" format={Math.round} /></Card>
