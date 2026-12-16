@@ -45,8 +45,6 @@ const PERIODS = [
   { label: "1Y", days: 365 },
 ];
 
-const STEP_GOAL = 10000;
-
 function Ring({ value, goal, label, color, size = 80, inverse = false, showPct = true, unit = "", unitBelow = false, onClick }) {
   const stroke = 10;
   const r = (size - stroke - 6) / 2; // 6px room for the glow
@@ -82,7 +80,7 @@ function Ring({ value, goal, label, color, size = 80, inverse = false, showPct =
 
 
 // Last night's value against the 30-day average: big arrow, green when better, red when worse
-function VitalStat({ label, value, baseline, better }) {
+function VitalStat({ label, value, baseline, better, format = Math.round }) {
   const diff = value != null && baseline != null ? value - baseline : null;
   const same = diff == null || Math.round(value) === Math.round(baseline); // like WHOOP: any visible difference gets an arrow
   const good = !same && (better === "up") === diff > 0;
@@ -91,7 +89,7 @@ function VitalStat({ label, value, baseline, better }) {
       <span className="text-xs font-medium text-gray-600 uppercase tracking-wide">{label}</span>
       <div className="flex items-center gap-2">
         <span className="text-base font-bold text-gray-900 leading-none tabular-nums">
-          {value != null ? Math.round(value) : "—"}
+          {value != null ? format(value) : "—"}
         </span>
         <span className={`text-lg leading-none w-5 text-center ${same ? "text-gray-300" : good ? "text-green-500" : "text-red-500"}`}>
           {diff == null ? "" : same ? "–" : diff > 0 ? "▲" : "▼"}
@@ -410,22 +408,28 @@ export default function Dashboard({ onNavigate }) {
 
       {/* Whoop: recovery, sleep, steps side by side */}
       <div className="bg-white rounded-2xl p-4 shadow-sm">
-        <div className="flex justify-between px-1">
-          <Ring size={90} value={whoop?.recovery_score} goal={100} label="Recovery" color={recoveryColor(whoop?.recovery_score)} showPct={false} unit="%" onClick={() => setHistoryTab("recovery")} />
-          <Ring size={90} value={whoop?.sleep_score} goal={100} label="Sleep" color={sleepColor(whoop?.sleep_score)} showPct={false} unit="%" onClick={() => setHistoryTab("sleep")} />
-          <Ring size={90} value={whoop?.step_count} goal={STEP_GOAL} label="Steps" color={(whoop?.step_count || 0) >= STEP_GOAL ? "#22c55e" : "#0ea5e9"} showPct={false} />
+        <div className="flex justify-around">
+          <Ring size={110} value={whoop?.recovery_score} goal={100} label="Recovery" color={recoveryColor(whoop?.recovery_score)} showPct={false} unit="%" onClick={() => setHistoryTab("recovery")} />
+          <Ring size={110} value={whoop?.sleep_score} goal={100} label="Sleep" color={sleepColor(whoop?.sleep_score)} showPct={false} unit="%" onClick={() => setHistoryTab("sleep")} />
         </div>
       </div>
 
-      {/* Last night: HRV and resting heart rate vs. the 30-day average */}
-      {whoop && (whoop.hrv_ms != null || whoop.resting_hr != null) && (
+      {/* Last night: HRV and resting heart rate vs. the 30-day average; then today's steps */}
+      {whoop && (
         <div className="space-y-2">
-          {[["Heart rate variability", whoop.hrv_ms, whoop.baseline_hrv_ms, "up"],
-            ["Resting heart rate", whoop.resting_hr, whoop.baseline_resting_hr, "down"]].map(([label, value, baseline, better]) => (
-            <div key={label} className="bg-white rounded-2xl px-4 py-1 shadow-sm cursor-pointer" onClick={() => setHistoryTab("recovery")}>
-              <VitalStat label={label} value={value} baseline={baseline} better={better} />
+          {whoop.hrv_ms != null && (
+            <div className="bg-white rounded-2xl px-4 py-1 shadow-sm cursor-pointer" onClick={() => setHistoryTab("recovery")}>
+              <VitalStat label="Heart rate variability" value={whoop.hrv_ms} baseline={whoop.baseline_hrv_ms} better="up" />
             </div>
-          ))}
+          )}
+          {whoop.resting_hr != null && (
+            <div className="bg-white rounded-2xl px-4 py-1 shadow-sm cursor-pointer" onClick={() => setHistoryTab("recovery")}>
+              <VitalStat label="Resting heart rate" value={whoop.resting_hr} baseline={whoop.baseline_resting_hr} better="down" />
+            </div>
+          )}
+          <div className="bg-white rounded-2xl px-4 py-1 shadow-sm">
+            <VitalStat label="Steps" value={whoop.step_count} format={(v) => Math.round(v).toLocaleString("en-GB")} />
+          </div>
         </div>
       )}
 
