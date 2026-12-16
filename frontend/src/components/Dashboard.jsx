@@ -93,7 +93,6 @@ function VitalStat({ label, value, baseline, better }) {
         <p className="text-2xl font-bold text-gray-900 leading-tight tabular-nums">
           {value != null ? Math.round(value) : "—"}
         </p>
-        <p className="text-[11px] text-gray-400">{baseline != null ? `30-day avg ${Math.round(baseline)}` : "\u00a0"}</p>
       </div>
       {diff != null && (
         <span className={`text-3xl leading-none ${same ? "text-gray-300" : good ? "text-green-500" : "text-red-500"}`}>
