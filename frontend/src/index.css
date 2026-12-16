@@ -58,6 +58,8 @@ html.dark input, html.dark textarea, html.dark select { background-color: transp
 
 /* Recharts: grid lines, axes and the default tooltip use inline light colors */
 html.dark .recharts-cartesian-grid line { stroke: #262626; }
+/* Ring tracks (Dashboard, Recovery/Sleep) */
+html.dark .ring-track { stroke: #262626; }
 html.dark .recharts-default-tooltip { background-color: #171717 !important; border-color: #262626 !important; }
 html.dark .recharts-tooltip-label, html.dark .recharts-tooltip-item { color: #e5e5e5 !important; }
 html.dark .bg-green-100 { background-color: #14532d; }

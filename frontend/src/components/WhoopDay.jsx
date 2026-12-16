@@ -50,23 +50,27 @@ const fmtDay = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", 
 const dec1 = (v) => v.toFixed(1);
 
 function BigRing({ value, color, label }) {
-  const size = 150;
-  const stroke = 12;
+  const size = 200;
+  const stroke = 14;
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const dash = value != null ? Math.min(value / 100, 1) * circ : 0;
   return (
     <div className="relative mx-auto" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" style={{ display: "block" }}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#f0f0f0" strokeWidth={stroke} />
+        <circle className="ring-track" cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#f0f0f0" strokeWidth={stroke} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke}
-          strokeDasharray={`${dash} ${circ}`} strokeLinecap="round" style={{ transition: "stroke-dasharray 0.4s ease" }} />
+          strokeDasharray={`${dash} ${circ}`} strokeLinecap="round"
+          style={{ transition: "stroke-dasharray 0.4s ease", filter: `drop-shadow(0 0 6px ${color}66)` }} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-4xl font-bold text-gray-900 leading-none">
-          {value != null ? Math.round(value) : "—"}<span className="text-lg font-semibold text-gray-400">%</span>
+        <span className="text-5xl font-bold text-gray-900 leading-none">
+          {value != null ? Math.round(value) : "—"}<span className="text-xl font-semibold text-gray-400">%</span>
         </span>
-        <span className="text-[10px] text-gray-500 uppercase tracking-wide mt-1.5 text-center">{label}</span>
+        {/* One word per line: "Sleep performance" doesn't fit on one line inside the ring */}
+        <span className="text-[11px] font-medium text-gray-500 uppercase tracking-widest mt-2 text-center leading-snug">
+          {label.split(" ").map((w) => <span key={w} className="block">{w}</span>)}
+        </span>
       </div>
     </div>
   );
@@ -89,18 +93,54 @@ function MetricRow({ label, value, baseline, unit = "", better = null, format = 
   const same = diff == null || Math.abs(diff) < Math.max(0.02 * Math.abs(baseline || 0), 0.05);
   const good = better && !same ? (better === "up") === diff > 0 : null;
   const arrowColor = same ? "text-gray-300" : good == null ? "text-gray-400" : good ? "text-green-500" : "text-orange-500";
+  // Value and average share one right-aligned column; the arrow sits on the value's line
   return (
-    <div className="flex items-center justify-between py-2.5">
+    <div className="flex items-center justify-between py-3">
       <span className="text-xs font-medium text-gray-600 uppercase tracking-wide">{label}</span>
-      <div className="flex items-center gap-2">
-        <div className="text-right">
-          <p className="text-base font-bold text-gray-900 leading-tight">
-            {value != null ? format(value) : "—"}{value != null && unit && <span className="text-xs font-normal text-gray-400 ml-0.5">{unit}</span>}
+      <div className="flex items-start gap-2">
+        <div className="text-right tabular-nums">
+          <p className="text-lg font-bold text-gray-900 leading-none">
+            {value != null ? format(value) : "—"}{value != null && unit && <span className="text-[11px] font-normal text-gray-400 ml-0.5">{unit.trim()}</span>}
           </p>
-          <p className="text-[10px] text-gray-400 leading-tight">{baseline != null ? `${format(baseline)}${unit}` : "—"}</p>
+          <p className="text-[11px] text-gray-400 leading-none mt-1">{baseline != null ? format(baseline) : "—"}</p>
         </div>
-        <span className={`text-[10px] w-3 ${arrowColor}`}>{same ? "•" : diff > 0 ? "▲" : "▼"}</span>
+        <span className={`text-[10px] w-3 leading-none mt-1 ${arrowColor}`}>{same ? "•" : diff > 0 ? "▲" : "▼"}</span>
       </div>
+    </div>
+  );
+}
+
+// Sleep metric as three level bars (poor / sufficient / optimal) and its percentage.
+// `levels`: [sufficient from, optimal from]
+const LEVEL_COLORS = ["#f97316", "#9ca3af", "#22c55e"];
+function LevelRow({ label, value, levels }) {
+  const level = value == null ? -1 : value >= levels[1] ? 2 : value >= levels[0] ? 1 : 0;
+  return (
+    <div className="flex items-center justify-between py-3">
+      <span className="text-xs font-medium text-gray-600 uppercase tracking-wide">{label}</span>
+      <div className="flex items-center gap-3">
+        <div className="flex gap-1">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={`block w-6 h-1.5 rounded-full ${i === level ? "" : "bg-gray-200"}`}
+              style={i === level ? { background: LEVEL_COLORS[i] } : undefined} />
+          ))}
+        </div>
+        <span className="text-lg font-bold text-gray-900 leading-none tabular-nums w-12 text-right">
+          {value != null ? Math.round(value) : "—"}<span className="text-[11px] font-normal text-gray-400">%</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function LevelLegend() {
+  return (
+    <div className="mt-2 rounded-xl bg-gray-50 px-3 py-2 flex items-center justify-center gap-4 text-xs text-gray-500">
+      {["Poor", "Sufficient", "Optimal"].map((l, i) => (
+        <span key={l} className="flex items-center gap-1.5">
+          <span className="block w-4 h-1.5 rounded-full" style={{ background: LEVEL_COLORS[i] }} />{l}
+        </span>
+      ))}
     </div>
   );
 }
@@ -282,11 +322,11 @@ function SleepView({ day, week, baseline }) {
       <Card>
         <BigRing value={day.sleep_score} color={sleepColor(day.sleep_score)} label="Sleep performance" />
         <div className="divide-y divide-gray-50 mt-3">
-          <MetricRow label="Hours vs. needed" value={day.hours_vs_needed_pct} baseline={baseline.hours_vs_needed_pct} unit="%" better="up" format={Math.round} />
-          <MetricRow label="Sleep consistency" value={day.sleep_consistency_pct} baseline={baseline.sleep_consistency_pct} unit="%" better="up" format={Math.round} />
-          <MetricRow label="Sleep efficiency" value={day.sleep_efficiency_pct} baseline={baseline.sleep_efficiency_pct} unit="%" better="up" format={Math.round} />
+          <LevelRow label="Hours vs. needed" value={day.hours_vs_needed_pct} levels={[70, 85]} />
+          <LevelRow label="Sleep consistency" value={day.sleep_consistency_pct} levels={[70, 80]} />
+          <LevelRow label="Sleep efficiency" value={day.sleep_efficiency_pct} levels={[80, 90]} />
         </div>
-        <VsAverage date={day.date} />
+        <LevelLegend />
       </Card>
 
       <Card title="Last night's sleep" sub={`${fmtDay(day.date)} vs. prior 30 days`}>

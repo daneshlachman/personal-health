@@ -48,7 +48,8 @@ const PERIODS = [
 const STEP_GOAL = 10000;
 
 function Ring({ value, goal, label, color, size = 80, inverse = false, showPct = true, unit = "", unitBelow = false, onClick }) {
-  const r = (size - 10) / 2;
+  const stroke = 10;
+  const r = (size - stroke - 6) / 2; // 6px room for the glow
   const circ = 2 * Math.PI * r;
   const raw = value != null ? (inverse ? Math.max(0, goal - value) / goal : value / goal) : 0;
   const pct = Math.min(raw, 1);
@@ -58,23 +59,23 @@ function Ring({ value, goal, label, color, size = 80, inverse = false, showPct =
     <div className={`flex flex-col items-center gap-1 ${onClick ? "cursor-pointer" : ""}`} onClick={onClick}>
       <div className="relative" style={{ width: size, height: size }}>
         <svg width={size} height={size} className="-rotate-90" style={{ display: "block" }}>
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#f0f0f0" strokeWidth={8} />
+          <circle className="ring-track" cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#f0f0f0" strokeWidth={stroke} />
           <circle
             cx={size / 2} cy={size / 2} r={r}
-            fill="none" stroke={value != null ? color : "#e5e7eb"} strokeWidth={8}
+            fill="none" stroke={value != null ? color : "#e5e7eb"} strokeWidth={stroke}
             strokeDasharray={`${dash} ${circ}`}
             strokeLinecap="round"
-            style={{ transition: "stroke-dasharray 0.4s ease" }}
+            style={{ transition: "stroke-dasharray 0.4s ease", filter: value != null ? `drop-shadow(0 0 4px ${color}66)` : undefined }}
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-sm font-bold text-gray-900 leading-none">
-            {value != null ? Math.round(value) : "—"}{!unitBelow && (showPct ? <span className="text-[9px] font-normal text-gray-400 ml-0.5">%</span> : unit ? <span className="text-[9px] font-normal text-gray-400 ml-0.5">{unit}</span> : null)}
+          <span className="text-xl font-bold text-gray-900 leading-none tabular-nums">
+            {value != null ? Math.round(value) : "—"}{!unitBelow && (showPct ? <span className="text-[10px] font-semibold text-gray-400 ml-0.5">%</span> : unit ? <span className="text-[10px] font-semibold text-gray-400 ml-0.5">{unit}</span> : null)}
           </span>
-          {unitBelow && unit && <span className="text-[9px] text-gray-400 leading-none mt-0.5">{unit}</span>}
+          {unitBelow && unit && <span className="text-[10px] text-gray-400 leading-none mt-1">{unit}</span>}
         </div>
       </div>
-      <span className="text-xs text-gray-500">{label}</span>
+      <span className="text-xs font-medium text-gray-600">{label}</span>
     </div>
   );
 }
@@ -390,9 +391,9 @@ export default function Dashboard({ onNavigate }) {
       {/* Whoop: recovery, sleep, steps side by side */}
       <div className="bg-white rounded-2xl p-4 shadow-sm">
         <div className="grid grid-cols-3 gap-2">
-          <Ring size={84} value={whoop?.recovery_score} goal={100} label="Recovery" color={recoveryColor(whoop?.recovery_score)} showPct={false} unit="%" onClick={() => setHistoryTab("recovery")} />
-          <Ring size={84} value={whoop?.sleep_score} goal={100} label="Sleep" color={sleepColor(whoop?.sleep_score)} showPct={false} unit="%" onClick={() => setHistoryTab("sleep")} />
-          <Ring size={84} value={whoop?.step_count} goal={STEP_GOAL} label="Steps" color={(whoop?.step_count || 0) >= STEP_GOAL ? "#22c55e" : "#0ea5e9"} showPct={false} unit={`/ ${STEP_GOAL / 1000}k`} unitBelow={true} />
+          <Ring size={96} value={whoop?.recovery_score} goal={100} label="Recovery" color={recoveryColor(whoop?.recovery_score)} showPct={false} unit="%" onClick={() => setHistoryTab("recovery")} />
+          <Ring size={96} value={whoop?.sleep_score} goal={100} label="Sleep" color={sleepColor(whoop?.sleep_score)} showPct={false} unit="%" onClick={() => setHistoryTab("sleep")} />
+          <Ring size={96} value={whoop?.step_count} goal={STEP_GOAL} label="Steps" color={(whoop?.step_count || 0) >= STEP_GOAL ? "#22c55e" : "#0ea5e9"} showPct={false} unit={`/ ${STEP_GOAL / 1000}k`} unitBelow={true} />
         </div>
       </div>
 
