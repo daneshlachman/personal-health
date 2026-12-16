@@ -410,10 +410,10 @@ export default function Dashboard({ onNavigate }) {
 
       {/* Whoop: recovery, sleep, steps side by side */}
       <div className="bg-white rounded-2xl p-4 shadow-sm">
-        <div className="grid grid-cols-3 gap-2">
-          <Ring size={96} value={whoop?.recovery_score} goal={100} label="Recovery" color={recoveryColor(whoop?.recovery_score)} showPct={false} unit="%" onClick={() => setHistoryTab("recovery")} />
-          <Ring size={96} value={whoop?.sleep_score} goal={100} label="Sleep" color={sleepColor(whoop?.sleep_score)} showPct={false} unit="%" onClick={() => setHistoryTab("sleep")} />
-          <Ring size={96} value={whoop?.step_count} goal={STEP_GOAL} label="Steps" color={(whoop?.step_count || 0) >= STEP_GOAL ? "#22c55e" : "#0ea5e9"} showPct={false} unit={`/ ${STEP_GOAL / 1000}k`} unitBelow={true} />
+        <div className="flex justify-between px-1">
+          <Ring size={90} value={whoop?.recovery_score} goal={100} label="Recovery" color={recoveryColor(whoop?.recovery_score)} showPct={false} unit="%" onClick={() => setHistoryTab("recovery")} />
+          <Ring size={90} value={whoop?.sleep_score} goal={100} label="Sleep" color={sleepColor(whoop?.sleep_score)} showPct={false} unit="%" onClick={() => setHistoryTab("sleep")} />
+          <Ring size={90} value={whoop?.step_count} goal={STEP_GOAL} label="Steps" color={(whoop?.step_count || 0) >= STEP_GOAL ? "#22c55e" : "#0ea5e9"} showPct={false} unit={`/ ${STEP_GOAL / 1000}k`} unitBelow={true} />
         </div>
       </div>
 
