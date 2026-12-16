@@ -87,18 +87,16 @@ function VitalStat({ label, value, baseline, better }) {
   const same = diff == null || Math.round(value) === Math.round(baseline); // like WHOOP: any visible difference gets an arrow
   const good = !same && (better === "up") === diff > 0;
   return (
-    <div className="flex items-center justify-between px-1">
-      <div>
-        <p className="text-xs text-gray-500 uppercase tracking-wide">{label}</p>
-        <p className="text-2xl font-bold text-gray-900 leading-tight tabular-nums">
+    <div className="flex items-center justify-between py-2">
+      <span className="text-xs font-medium text-gray-600 uppercase tracking-wide">{label}</span>
+      <div className="flex items-center gap-2">
+        <span className="text-lg font-bold text-gray-900 leading-none tabular-nums">
           {value != null ? Math.round(value) : "—"}
-        </p>
-      </div>
-      {diff != null && (
-        <span className={`text-3xl leading-none ${same ? "text-gray-300" : good ? "text-green-500" : "text-red-500"}`}>
-          {same ? "–" : diff > 0 ? "▲" : "▼"}
         </span>
-      )}
+        <span className={`text-xl leading-none w-5 text-center ${same ? "text-gray-300" : good ? "text-green-500" : "text-red-500"}`}>
+          {diff == null ? "" : same ? "–" : diff > 0 ? "▲" : "▼"}
+        </span>
+      </div>
     </div>
   );
 }
@@ -421,10 +419,10 @@ export default function Dashboard({ onNavigate }) {
 
       {/* Last night: HRV and resting heart rate vs. the 30-day average */}
       {whoop && (whoop.hrv_ms != null || whoop.resting_hr != null) && (
-        <div className="bg-white rounded-2xl p-4 shadow-sm grid grid-cols-2 divide-x divide-gray-100 cursor-pointer"
+        <div className="bg-white rounded-2xl px-4 py-2 shadow-sm divide-y divide-gray-50 cursor-pointer"
           onClick={() => setHistoryTab("recovery")}>
-          <div className="pr-3"><VitalStat label="HRV" value={whoop.hrv_ms} baseline={whoop.baseline_hrv_ms} better="up" /></div>
-          <div className="pl-3"><VitalStat label="Resting HR" value={whoop.resting_hr} baseline={whoop.baseline_resting_hr} better="down" /></div>
+          <VitalStat label="Heart rate variability" value={whoop.hrv_ms} baseline={whoop.baseline_hrv_ms} better="up" />
+          <VitalStat label="Resting heart rate" value={whoop.resting_hr} baseline={whoop.baseline_resting_hr} better="down" />
         </div>
       )}
 
