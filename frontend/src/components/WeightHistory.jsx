@@ -4,6 +4,7 @@ import { toDecimal } from "../utils/decimal";
 import { cachedFetch, getCached, invalidateCachePrefix } from "../utils/cache";
 import { usePinchZoom } from "../utils/usePinchZoom";
 import { compressImage } from "../utils/image";
+import { withTrend } from "../utils/trend";
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
   CartesianGrid, ReferenceLine,
@@ -36,7 +37,7 @@ const CustomTooltip = ({ active, payload, label }) => {
   return (
     <div className="bg-white border border-gray-100 rounded-xl shadow-lg px-3 py-2">
       <p className="text-xs text-gray-400 mb-0.5">{formatted}</p>
-      <p className="text-sm font-bold text-gray-900">{payload[0].value} kg</p>
+      <p className="text-sm font-bold text-gray-900">{payload.find(p => p.dataKey === "kg")?.value} kg</p>
     </div>
   );
 };
@@ -266,7 +267,7 @@ export default function WeightHistory({ onBack }) {
 
   useEffect(() => { fetchData(); }, [days]);
 
-  const data = rows.map(r => ({ date: r.date.slice(5), kg: r.weight_kg }));
+  const { data, perWeek } = withTrend(rows.map(r => ({ date: r.date.slice(5), iso: r.date, kg: r.weight_kg })));
 
   const handleDelete = (id) => {
     fetch(`${API}/api/weight/${id}`, { method: "DELETE" })
@@ -337,13 +338,16 @@ export default function WeightHistory({ onBack }) {
         ) : data.length === 0 ? (
           <p className="text-center text-gray-400 py-8">No data for this period.</p>
         ) : (() => {
-          const rangeKg = Math.max(...kgs) - Math.min(...kgs);
+          // Include the trend line so it never runs off the axis
+          const span = [...kgs, ...data.map(d => d.trend).filter(v => v != null)];
+          const rangeKg = Math.max(...span) - Math.min(...span);
           const step = rangeKg <= 2 ? 0.5 : rangeKg <= 5 ? 1 : rangeKg <= 10 ? 2 : 2.5;
-          const minT = Math.floor(Math.min(...kgs) / step) * step;
-          const maxT = Math.ceil(Math.max(...kgs) / step) * step;
+          const minT = Math.floor(Math.min(...span) / step) * step;
+          const maxT = Math.ceil(Math.max(...span) / step) * step;
           const yTicks = [];
           for (let t = minT; t <= maxT + 0.01; t += step) yTicks.push(Math.round(t * 10) / 10);
           return (
+          <>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f5f5f5" vertical={false} />
@@ -369,8 +373,15 @@ export default function WeightHistory({ onBack }) {
               <ReferenceLine x="03-28" stroke="#f59e0b" strokeDasharray="4 3" strokeWidth={1.5} label={{ value: "28 Mar", position: "top", fontSize: 9, fill: "#f59e0b" }} />
               {avg && <ReferenceLine y={avg} stroke="#0ea5e9" strokeDasharray="4 4" strokeOpacity={0.3} />}
               <Line type="monotone" dataKey="kg" stroke="#0ea5e9" strokeWidth={2} dot={data.length <= 90 ? { r: 3, fill: "#fff", stroke: "#0ea5e9", strokeWidth: 2 } : false} connectNulls activeDot={{ r: 4, fill: "#0ea5e9", strokeWidth: 0 }} />
+              {perWeek != null && <Line type="linear" dataKey="trend" stroke="#6b7280" strokeWidth={1.5} strokeDasharray="5 4" dot={false} activeDot={false} isAnimationActive={false} />}
             </LineChart>
           </ResponsiveContainer>
+          {perWeek != null && (
+            <p className="text-[10px] text-gray-400 text-right mt-1">
+              Trend: <span className="font-semibold" style={{ color: perWeek < 0 ? "#22c55e" : perWeek > 0 ? "#ef4444" : undefined }}>{perWeek > 0 ? "+" : ""}{perWeek} kg/week</span>
+            </p>
+          )}
+          </>
           );
         })()}
       </div>

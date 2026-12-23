@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { API } from "../utils/api";
 import { toDecimal } from "../utils/decimal";
+import { withTrend } from "../utils/trend";
 import { cachedFetch, fetchJson, getCached, setCache } from "../utils/cache";
 import { getLayout } from "../utils/dashboardLayout";
 import {
@@ -25,7 +26,7 @@ const CustomTooltip = ({ active, payload, label }) => {
   return (
     <div className="bg-white border border-gray-100 rounded-xl shadow-lg px-3 py-2">
       <p className="text-xs text-gray-400 mb-0.5">{formatted}</p>
-      <p className="text-sm font-bold text-gray-900">{payload[0].value} kg</p>
+      <p className="text-sm font-bold text-gray-900">{payload.find(p => p.dataKey === "kg")?.value} kg</p>
     </div>
   );
 };
@@ -241,7 +242,7 @@ export default function Dashboard({ onNavigate }) {
   };
 
   const parseWeights = (weights) =>
-    weights.map((w) => ({ date: w.date.slice(5), kg: w.weight_kg }));
+    withTrend(weights.map((w) => ({ date: w.date.slice(5), iso: w.date, kg: w.weight_kg }))).data;
 
   const fetchWeight = (days) => {
     cachedFetch(
@@ -547,7 +548,8 @@ export default function Dashboard({ onNavigate }) {
         {weightData.length === 0 ? (
           <p className="text-sm text-gray-400 text-center py-6">No weight data for this period.</p>
         ) : (() => {
-          const kgs = weightData.map(d => d.kg).filter(Boolean);
+          // Include the trend line so it never runs off the axis
+          const kgs = weightData.flatMap(d => [d.kg, d.trend]).filter(Boolean);
           const rangeKg = Math.max(...kgs) - Math.min(...kgs);
           const step = rangeKg <= 2 ? 0.5 : rangeKg <= 5 ? 1 : rangeKg <= 10 ? 2 : 2.5;
           const minT = Math.floor(Math.min(...kgs) / step) * step;
@@ -586,6 +588,7 @@ export default function Dashboard({ onNavigate }) {
                 dot={{ r: 3, fill: "#fff", stroke: "#0ea5e9", strokeWidth: 2 }}
                 activeDot={{ r: 4, fill: "#0ea5e9", strokeWidth: 0 }}
               />
+              <Line type="linear" dataKey="trend" stroke="#6b7280" strokeWidth={1.5} strokeDasharray="5 4" dot={false} activeDot={false} isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
           );
