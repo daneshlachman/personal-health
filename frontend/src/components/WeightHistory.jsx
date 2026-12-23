@@ -7,8 +7,9 @@ import { compressImage } from "../utils/image";
 import { withTrend } from "../utils/trend";
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  CartesianGrid, ReferenceLine,
+  CartesianGrid, ReferenceLine, ReferenceDot,
 } from "recharts";
+import WeightReadout, { activeIndex } from "./WeightReadout";
 
 const PERIODS = [
   { label: "1W", days: 7 },
@@ -29,18 +30,6 @@ function formatXTick(dateStr, days) {
   if (d <= 3) return mon;
   return "";
 }
-
-const CustomTooltip = ({ active, payload, label }) => {
-  if (!active || !payload?.length) return null;
-  const [m, d] = (label || "").split("-").map(Number);
-  const formatted = m && d ? `${d} ${MONTH_NAMES[m - 1]}` : label;
-  return (
-    <div className="bg-white border border-gray-100 rounded-xl shadow-lg px-3 py-2">
-      <p className="text-xs text-gray-400 mb-0.5">{formatted}</p>
-      <p className="text-sm font-bold text-gray-900">{payload.find(p => p.dataKey === "kg")?.value} kg</p>
-    </div>
-  );
-};
 
 function KPI({ label, value, sub, color }) {
   return (
@@ -257,6 +246,8 @@ export default function WeightHistory({ onBack }) {
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareA, setCompareA] = useState(null);
   const [compareB, setCompareB] = useState(null);
+  const [sel, setSel] = useState(null); // index of the selected chart point
+  useEffect(() => { setSel(null); }, [rows]);
 
   const fetchData = () => {
     const key = `weight-${days}`;
@@ -348,8 +339,13 @@ export default function WeightHistory({ onBack }) {
           for (let t = minT; t <= maxT + 0.01; t += step) yTicks.push(Math.round(t * 10) / 10);
           return (
           <>
+          <WeightReadout point={data[sel]} />
           <ResponsiveContainer width="100%" height={220}>
-            <LineChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+            <LineChart
+              data={data}
+              margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
+              onMouseMove={s => { const i = activeIndex(s); if (i != null) setSel(i); }}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="#f5f5f5" vertical={false} />
               <XAxis
                 dataKey="date"
@@ -369,11 +365,12 @@ export default function WeightHistory({ onBack }) {
                 unit="kg"
                 width={42}
               />
-              <Tooltip content={<CustomTooltip />} />
+              <Tooltip content={() => null} cursor={{ stroke: "#d1d5db" }} />
               <ReferenceLine x="03-28" stroke="#f59e0b" strokeDasharray="4 3" strokeWidth={1.5} label={{ value: "28 Mar", position: "top", fontSize: 9, fill: "#f59e0b" }} />
               {avg && <ReferenceLine y={avg} stroke="#0ea5e9" strokeDasharray="4 4" strokeOpacity={0.3} />}
               <Line type="monotone" dataKey="kg" stroke="#0ea5e9" strokeWidth={2} dot={data.length <= 90 ? { r: 3, fill: "#fff", stroke: "#0ea5e9", strokeWidth: 2 } : false} connectNulls activeDot={{ r: 4, fill: "#0ea5e9", strokeWidth: 0 }} />
-              {perWeek != null && <Line type="linear" dataKey="trend" stroke="#6b7280" strokeWidth={1.5} strokeDasharray="5 4" dot={false} activeDot={false} isAnimationActive={false} />}
+              {perWeek != null && <Line type="linear" dataKey="trend" stroke="#8b5cf6" strokeWidth={2} strokeDasharray="6 4" dot={false} activeDot={false} isAnimationActive={false} />}
+              {data[sel] && <ReferenceDot x={data[sel].date} y={data[sel].kg} r={5} fill="#0ea5e9" stroke="#fff" strokeWidth={2} />}
             </LineChart>
           </ResponsiveContainer>
           {perWeek != null && (

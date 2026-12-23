@@ -5,7 +5,7 @@ import { withTrend } from "../utils/trend";
 import { cachedFetch, fetchJson, getCached, setCache } from "../utils/cache";
 import { getLayout } from "../utils/dashboardLayout";
 import {
-  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine,
+  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine, ReferenceDot,
 } from "recharts";
 
 const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -19,17 +19,7 @@ function formatXTick(dateStr, days) {
   return "";
 }
 
-const CustomTooltip = ({ active, payload, label }) => {
-  if (!active || !payload?.length) return null;
-  const [m, d] = (label || "").split("-").map(Number);
-  const formatted = m && d ? `${d} ${MONTH_NAMES[m - 1]}` : label;
-  return (
-    <div className="bg-white border border-gray-100 rounded-xl shadow-lg px-3 py-2">
-      <p className="text-xs text-gray-400 mb-0.5">{formatted}</p>
-      <p className="text-sm font-bold text-gray-900">{payload.find(p => p.dataKey === "kg")?.value} kg</p>
-    </div>
-  );
-};
+import WeightReadout, { activeIndex } from "./WeightReadout";
 import WhoopHistory from "./WhoopHistory";
 import WhoopDay from "./WhoopDay";
 import WeightHistory from "./WeightHistory";
@@ -221,6 +211,8 @@ export default function Dashboard({ onNavigate }) {
   const [weightInput, setWeightInput] = useState("");
   const [whoop, setWhoop] = useState(null);
   const [weightData, setWeightData] = useState([]);
+  const [weightSel, setWeightSel] = useState(null); // index of the selected chart point
+  useEffect(() => { setWeightSel(null); }, [weightData]);
   const [whoopConnected, setWhoopConnected] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -556,9 +548,16 @@ export default function Dashboard({ onNavigate }) {
           const maxT = Math.ceil(Math.max(...kgs) / step) * step;
           const yTicks = [];
           for (let t = minT; t <= maxT + 0.01; t += step) yTicks.push(Math.round(t * 10) / 10);
+          const sel = weightData[weightSel];
           return (
+          <>
+          <WeightReadout point={sel} />
           <ResponsiveContainer width="100%" height={180}>
-            <LineChart data={weightData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+            <LineChart
+              data={weightData}
+              margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
+              onMouseMove={s => { const i = activeIndex(s); if (i != null) setWeightSel(i); }}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="#f5f5f5" vertical={false} />
               <XAxis
                 dataKey="date"
@@ -578,7 +577,7 @@ export default function Dashboard({ onNavigate }) {
                 unit="kg"
                 width={42}
               />
-              <Tooltip content={<CustomTooltip />} />
+              <Tooltip content={() => null} cursor={{ stroke: "#d1d5db" }} />
               <ReferenceLine x="03-28" stroke="#f59e0b" strokeDasharray="4 3" strokeWidth={1.5} label={{ value: "28 Mar", position: "top", fontSize: 9, fill: "#f59e0b" }} />
               <Line
                 type="monotone"
@@ -588,9 +587,11 @@ export default function Dashboard({ onNavigate }) {
                 dot={{ r: 3, fill: "#fff", stroke: "#0ea5e9", strokeWidth: 2 }}
                 activeDot={{ r: 4, fill: "#0ea5e9", strokeWidth: 0 }}
               />
-              <Line type="linear" dataKey="trend" stroke="#6b7280" strokeWidth={1.5} strokeDasharray="5 4" dot={false} activeDot={false} isAnimationActive={false} />
+              <Line type="linear" dataKey="trend" stroke="#8b5cf6" strokeWidth={2} strokeDasharray="6 4" dot={false} activeDot={false} isAnimationActive={false} />
+              {sel && <ReferenceDot x={sel.date} y={sel.kg} r={5} fill="#0ea5e9" stroke="#fff" strokeWidth={2} />}
             </LineChart>
           </ResponsiveContainer>
+          </>
           );
         })()}
       </div>
